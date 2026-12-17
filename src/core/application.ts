@@ -1,7 +1,9 @@
 import { simulation } from '../simulation.js'
-import type { Hero, Progress, Simulation, Snapshot } from './model'
+import { manageMonth, type MonthOperation } from './months.ts'
+import type { Hero, Plot, Progress, Simulation, Snapshot } from './model'
 
 export interface Options {
+  content?: Snapshot<Plot[]>
   initial?: Partial<Snapshot<Progress>>
   now?: () => number
   random?: () => number
@@ -9,6 +11,7 @@ export interface Options {
 }
 
 export type Operation =
+  | MonthOperation
   | { type: 'start'; hero: Hero; slot?: number }
   | { type: 'choose'; ref: string; index: number; field?: number }
 
@@ -22,6 +25,7 @@ function freeze<T>(value: T): Snapshot<T> {
 
 export function createApplication(options: Options = {}) {
   const engine: Simulation = simulation({
+    content: options.content,
     g: null,
     forks: [],
     slot: 1,
@@ -70,7 +74,7 @@ export function attachApplication(engine: Simulation, options: Options) {
         }
       }
       engine.start(selected)
-    } else {
+    } else if (operation.type === 'choose') {
       const story = engine.g?.story
       if (!story) return '这次选择已经处理'
       if (engine.g?.done || story.ref !== operation.ref) return '这个选择已失效'
@@ -79,7 +83,8 @@ export function attachApplication(engine: Simulation, options: Options) {
       const reason = engine.blocked(choice)
       if (reason) return reason
       engine.decide(operation.index, operation.field)
-    }
+      engine.drawDue()
+    } else return manageMonth(engine, operation)
     return null
   }
 
@@ -94,9 +99,12 @@ export function attachApplication(engine: Simulation, options: Options) {
     return saveStatus
   }
 
-  function settle() {
-    engine.processMail()
-    engine.check()
+  function settle(advanced = false) {
+    // next handles deadlines per month and checks wishes before recording growth.
+    if (!advanced) {
+      engine.processMail()
+      engine.check()
+    }
     const life = engine.g!
     if (!life.visits.includes(life.city)) life.visits.push(life.city)
     const alerts = life.flash.splice(0)
@@ -106,7 +114,7 @@ export function attachApplication(engine: Simulation, options: Options) {
 
   function dispatch(operation: Operation) {
     const reason = execute(operation)
-    const alerts = reason ? [] : settle()
+    const alerts = reason ? [] : settle(operation.type === 'advance')
     return { applied: !reason, reason, progress: progress(), saveStatus, alerts }
   }
   return { dispatch, progress, commit, settle }

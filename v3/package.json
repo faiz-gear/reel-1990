@@ -1,0 +1,28 @@
+{
+  "name": "reel-1990",
+  "version": "3.0.0",
+  "description": "人生重映：1990 · 命运的变量 · PixiJS 离线单机人生模拟",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node tests/rules.cjs && node tests/boundaries.cjs",
+    "browser": "node tests/first.cjs && node tests/full.cjs && node tests/migrate.cjs && node tests/lineage.cjs && node tests/inspect.cjs && node tests/keys.cjs",
+    "long": "node tests/long.cjs",
+    "review": "npm test && npm run browser && npm run long",
+    "venues": "node rig/split.cjs",
+    "atlas": "node atlas.js"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@fontsource/ma-shan-zheng": "^5.3.2",
+    "lucide-static": "^1.93.0",
+    "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "prettier": "^3.10.3",
+    "sharp": "^0.35.6"
+  },
+  "private": true
+}

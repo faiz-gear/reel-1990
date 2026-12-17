@@ -1,0 +1,297 @@
+.game .sceneBtn.post.unread {
+  background: #b44725;
+  color: #fffdf3;
+}
+.game .sceneBtn.cityGo {
+  color: #ffd791;
+}
+.sheet .fundhead,
+.mailIntro,
+.envelope {
+  display: flex;
+  gap: 17px;
+  align-items: center;
+  margin: 13px 0;
+  padding: 17px 20px;
+  border-radius: 15px;
+}
+.sheet .fundhead,
+.mailIntro {
+  background: linear-gradient(130deg, #164d45, #23675d 70%, #28584c);
+  color: #fff6d8;
+  box-shadow:
+    inset 0 0 0 4px #194237,
+    inset 0 0 0 5px #ffe1a050;
+}
+.fundhead section,
+.mailIntro section {
+  flex: 1;
+}
+.sheet .fundhead small,
+.sheet .mailIntro small {
+  display: block;
+  color: #fff0c7;
+  font-size: 15px;
+}
+.sheet .fundhead b,
+.sheet .mailIntro b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.fundhead button.primary {
+  background: linear-gradient(#f7c268, #e9a347);
+  color: #48240e;
+}
+.sheet .marketRow {
+  display: grid;
+  grid-template-columns: 1fr 148px 1fr auto auto;
+  gap: 16px;
+  align-items: center;
+  border-bottom: 1px dashed #ab825369;
+  padding: 14px 1px;
+}
+.marketRow small,
+.lux small {
+  display: block;
+  margin-top: 5px;
+}
+.marketRow small,
+.sheet p.tinyPrint {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.marketRow .quotes,
+.fundhead .quotes {
+  width: 144px;
+  background: repeating-linear-gradient(#fffaeb, #fffaeb 11px, #d2c29c99 12px);
+  border-radius: 4px;
+}
+.marketRow button {
+  min-width: 86px;
+}
+.sumInput {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  color: #886744;
+}
+.sumInput #amount {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  margin: 7px 0;
+  font-size: 28px;
+  letter-spacing: 1px;
+  color: #164d45;
+  background: #fffdf5;
+  border: 1px solid #caa370;
+  border-radius: 12px;
+}
+.quickFunds {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.amounts {
+  margin: 20px 0 0;
+}
+.amounts label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+.amounts input {
+  width: 132px;
+}
+.envelope {
+  background: linear-gradient(150deg, #fffdf3, #f9ecd1);
+  border: 1px solid #d5b98b;
+  box-shadow: 0 3px 0 #a9764133;
+  border-left: 5px solid #c56336;
+}
+.sheet .envelope p {
+  font-size: 16px;
+  line-height: 1.55;
+  margin: 3px 0;
+}
+.envelope b {
+  display: block;
+  color: #82432b;
+  font-size: 21px;
+  margin: 6px 0;
+  font-family:
+    Songti SC,
+    serif;
+}
+.sheet .salute {
+  margin: 14px 5px 20px;
+  line-height: 1.8;
+  font-size: 22px;
+  font-family:
+    Songti SC,
+    serif;
+  color: #3d402d;
+}
+.why {
+  margin: 14px 0;
+  padding: 12px 15px;
+  background: #9273400c;
+  border: 1px solid #9979424d;
+  border-radius: 12px;
+}
+.why summary {
+  cursor: pointer;
+  color: #9b4627;
+  font-weight: 700;
+}
+.why p {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.68;
+}
+.why .wrap {
+  margin-top: 13px;
+}
+.tag.minusTag {
+  background: #f5d8c9;
+  color: #912f1c;
+  border: 1px solid #d19b82;
+}
+.familyTop {
+  padding: 4px 0 16px;
+}
+.lux {
+  background: #fff9ed;
+  border: 1px solid #d6bd94;
+  overflow: hidden;
+  border-radius: 14px;
+  padding-bottom: 15px;
+}
+.lux > div {
+  height: 134px;
+  padding: 10px;
+  background-size: cover;
+  background-position: center 38%;
+}
+.lux .tag {
+  background: #2e201ae8;
+  color: #fff3d8;
+  font-size: 17px;
+}
+.sheet .lux p {
+  padding: 2px 14px 0;
+  font-size: 16px;
+}
+.lux button {
+  margin-left: 14px;
+}
+.sheet.mapSheet {
+  width: 1170px;
+  max-width: 96%;
+}
+.townMap {
+  margin-top: 16px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 3px solid #67452b;
+  box-shadow: 0 4px 0 #c99861;
+}
+.townMap canvas {
+  display: block;
+  width: 100%;
+}
+.blockPin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  gap: 6px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid #ffe3aa;
+  background: #412c1cf2;
+  color: #fff9e3;
+  font-weight: 700;
+  box-shadow: 0 4px 8px #25120966;
+  font-size: 16px;
+}
+.blockPin.on,
+.blockPin:hover,
+.blockPin:focus-visible {
+  background: #197567;
+  color: white;
+  transform: translate(-50%, -56%);
+}
+.sheet .tabs {
+  flex-wrap: wrap;
+}
+.sheet .item {
+  flex-wrap: wrap;
+}
+.sheet .item .fill {
+  min-width: 175px;
+}
+.game .worldbar .sceneBtn {
+  padding-left: 13px;
+  padding-right: 13px;
+}
+.story .opts .option small {
+  white-space: normal;
+  line-height: 1.4;
+}
+.receipt .story .why p {
+  font-size: 17px;
+}
+.story .tag {
+  white-space: normal;
+}
+#buffer {
+  width: 170px;
+}
+#autoWeight {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  accent-color: #176357;
+}
+#buffer + label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+.story .prepare {
+  margin: 10px 0 0;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: #126355;
+  font-weight: 700;
+  border: 1px dashed #26786488;
+  padding: 10px;
+  background: #d1e6c554;
+  border-radius: 11px;
+  font-size: 16px;
+}
+.story .prepare:hover {
+  background: #c6dec0;
+}
+.sheet .item small {
+  overflow-wrap: anywhere;
+}
+.bookNote {
+  color: #67432a;
+  font-size: 16px;
+  line-height: 1.74;
+  padding: 12px;
+  background: #fffaf078;
+  border-radius: 12px;
+}

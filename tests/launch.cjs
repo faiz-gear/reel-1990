@@ -1,7 +1,8 @@
 const { chromium } = require('playwright-core'),
   fs = require('fs'),
   { pathToFileURL } = require('url')
-const url = pathToFileURL(require('path').resolve('../outputs/人生重映1990-v3.0.html')).href
+const htmlPath = 'outputs/人生重映1990-v3.0.html'
+const url = pathToFileURL(htmlPath).href
 async function open(fn, expose = false, software = false) {
   fs.mkdirSync('qa', { recursive: true })
   const b = await chromium.launch({
@@ -29,7 +30,7 @@ async function open(fn, expose = false, software = false) {
         r.fulfill({
           contentType: 'text/html',
           body: fs
-            .readFileSync('../outputs/人生重映1990-v3.0.html', 'utf8')
+            .readFileSync(htmlPath, 'utf8')
             .replace(
               "meta = read('meta', meta)",
               "window.lab=(text)=>eval(text);meta=read('meta',meta)",

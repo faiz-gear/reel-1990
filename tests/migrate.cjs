@@ -3,7 +3,7 @@ const fs = require('fs'),
   path = require('node:path'),
   { pathToFileURL } = require('url')
 require('./launch.cjs')(async ({ p, click, shot, url }) => {
-  let old = process.env.PREVIOUS_HTML || '../outputs/人生重映1990.html'
+  const old = process.env.PREVIOUS_HTML || 'outputs/人生重映1990.html'
   let legacy
   if (fs.existsSync(old)) {
     await p.goto(pathToFileURL(path.resolve(old)).href)

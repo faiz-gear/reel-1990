@@ -1,23 +1,8 @@
 const fs = require('fs'),
   read = (f) => fs.readFileSync(f, 'utf8'),
   base = (f) => fs.readFileSync(f).toString('base64')
-let src = [
-  'data',
-  'engine',
-  'childhood',
-  'story',
-  'growth',
-  'challenges',
-  'score',
-  'render',
-  'ui',
-  'studio',
-  'panels',
-  'play',
-  'end',
-]
-  .map((x) => read('src/' + x + '.js'))
-  .join('\n')
+const { logic, views } = require('./modules')
+let src = [...logic, ...views].map((x) => read('src/' + x + '.js')).join('\n')
 let icons = {},
   dir = 'node_modules/lucide-static/icons/'
 for (let i of read('icons').trim().split(/\s+/)) {
@@ -67,8 +52,8 @@ let licenses = ['pixi.js', 'lucide-static', '@fontsource/ma-shan-zheng']
 let vendor = read('node_modules/pixi.js/dist/pixi.min.js')
   .replace(/\/\/# sourceMappingURL=[^\n]+/g, '')
   .replace(/<\/script/gi, '<\\/script')
-let html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#443021"><title>人生重映：1990</title><link rel="icon" href="data:,"><style>${ff}\n${read('src/design.css')}${read('src/studio.css')}${read('src/reel.css')}</style></head><body>
+let html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#443021"><title>人生重映：1990 · 命运的变量</title><link rel="icon" href="data:,"><style>${ff}\n${read('src/design.css')}${read('src/studio.css')}${read('src/reel.css')}${read('src/destiny.css')}</style></head><body>
 <div id="root"><div id="base"></div><main></main><div id="overlay"></div><div id="toast" role="status"></div></div><input type="file" id="file" accept=".json" hidden>
 <script>${vendor}</script><script>(()=>{const ART=${JSON.stringify(art)},IC=${JSON.stringify(icons)};\n${src}\n})();</script><!--\n${licenses.replaceAll('--', '—')}\n--></body></html>`
-fs.mkdirSync('../outputs', { recursive: true })
-fs.writeFileSync('../outputs/人生重映1990.html', html)
+fs.mkdirSync('outputs', { recursive: true })
+fs.writeFileSync('outputs/人生重映1990-v3.0.html', html)

@@ -10,45 +10,17 @@
 *.pem
 *.key
 
-# Dependencies (node_modules can also be a symlink)
+# Dependencies and Python caches
 node_modules
 .venv/
 __pycache__/
 *.py[cod]
 
-# Generated builds, bundled runtimes and render intermediates
+# Generated game and intermediate render frames
 /outputs/
-dist/
-runtime/
-frames/
-temp/
-/work/deliver/
-/work/isolated/
-/work/pack/
-/work/press/
-/work/art/*.png
+/frames/
 
-# Test reports, screenshots and exported saves
+# Test reports and screenshots
 *.log
 coverage/
-qa/
-/work/checks/
-/work/prints/
-/work/*.jpg
-/work/*.png
-/work/test-export.json
-
-# Local snapshots, probes and one-off source transformations
-/work/before/
-/work/rev/
-/work/v2/
-/work/oldhash
-/work/capture-probe.js
-/work/patch.js
-/work/probe.js
-/work/smoke.js
-/work/smoke-end.js
-/v3/connect.py
-/v3/improve.py
-/v3/patch.py
-/v3/polish.py
+/qa/

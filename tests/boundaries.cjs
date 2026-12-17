@@ -1,4 +1,4 @@
-require('./core.cjs')((reel) => {
+module.exports = (reel) => {
   let seed = 'c',
     fresh = () =>
       reel.start({
@@ -264,4 +264,5 @@ require('./core.cjs')((reel) => {
   console.log(
     'Adult challenge start, noncash fundraising, solitary old age and conditional early retirement OK',
   )
-})
+}
+if (require.main === module) require('./core.cjs')(module.exports)

@@ -1,6 +1,4 @@
-const run = require('./core.cjs')
-run((reel) => {
-  const n = Number(process.env.COUNT || 10000)
+module.exports = (reel, n=Number(process.env.COUNT || 10000)) => {
   const counts = {},
     themesSeen = new Set(),
     titles = new Set(),
@@ -181,4 +179,5 @@ run((reel) => {
       2,
     ),
   )
-})
+}
+if (require.main === module) require('./core.cjs')(module.exports)

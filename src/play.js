@@ -1,3 +1,5 @@
+import Hud from './components/Hud.vue'
+import Story from './components/Story.vue'
 export default function installPlay(reel) {
   let showLabels = true
   let night = false
@@ -202,73 +204,10 @@ export default function installPlay(reel) {
         (v === 'office' && reel.g.a >= 18) ||
         (v === 'shop' && reel.g.a >= 10 && (!reel.g.biz || ![0, 5].includes(reel.g.biz.kind))),
     )
-    let hud = reel.meter
-    const choices = s?.choices
-      .map((c, i) => {
-        let reason = reel.blocked(c)
-        return reel.B(
-          '<span class="index">' +
-            (i + 1) +
-            '</span><div class="fill"><b>' +
-            c.l +
-            '</b><small>' +
-            (reason || reel.optionHint(s, c)) +
-            '</small></div>' +
-            reel.I(reason ? 'lock' : 'chevron-right', 17),
-          () => pickStory(i),
-          'option',
-          !!reason,
-        )
-      })
-      .join('')
     if (reel.reelStage !== reel.g.a + '-' + reel.g.m + '-' + reel.g.seed + '-' + s?.t) {
       reel.folded = !s && !r
       reel.reelStage = reel.g.a + '-' + reel.g.m + '-' + reel.g.seed + '-' + s?.t
     }
-    let narrative = s
-      ? '<div class="meta">' +
-        reel.I('clapperboard', 18) +
-        ' ' +
-        (s.pivot
-          ? '人生转折'
-          : s.rare
-            ? '偶然奇遇'
-            : s.tag === 'career'
-              ? '职业岔路'
-              : s.tag === 'health'
-                ? '健康事件'
-                : s.core
-                  ? '人生片段'
-                  : '街巷往事') +
-        '　/　' +
-        reel.g.a +
-        ' 岁</div><h2>' +
-        s.t +
-        '</h2><p>' +
-        s.b +
-        '</p><div class="opts">' +
-        choices +
-        '</div>' +
-        reel.pendingOptions(s)
-      : '<div class="meta">' +
-        reel.I('circle-check', 19) +
-        ' ' +
-        (r ? '已收进手记' : '日子在继续') +
-        '</div><h2>' +
-        (r ? r.t : '自在时光') +
-        '</h2><p>' +
-        (r ? r.b : '生活照着你的安排慢慢向前。要不要去见见老朋友？') +
-        '</p>' +
-        (r ? reel.resultTags(r) + reel.reasonBlock(r) : '') +
-        (r?.next
-          ? reel.B(
-              reel.I('arrow-right') +
-                { asset: '看看房产', job: '查看职业机会', biz: '筹备创业' }[r.next],
-              () => reel.panel(r.next),
-              'primary wide',
-            )
-          : '') +
-        ''
     let note = reel.mailCount()
       ? reel.B(
           reel.I('mail', 17) +
@@ -286,9 +225,7 @@ export default function installPlay(reel) {
         ? '<div class="news">' + reel.I('radio', 17) + now + '</div>'
         : ''
     reel.frame(
-      `<header class="hud">${reel.B(reel.avatar(reel.g, 55) + '<div><b>' + reel.esc(reel.g.name) + '</b><small>' + reel.headline() + ' · ' + reel.g.a + ' 岁</small></div>', () => reel.panel('self'), 'who')}
- ${reel.B(reel.I(w, 29) + `<div><strong>${reel.year()}</strong> 年 ${reel.pad(reel.g.m + 1)} 月 <small>${reel.g.city}　·　${reel.ages(reel.g.a)}${reel.year() > 2026 ? '　未来推演' : ''}</small></div>`, () => reel.notebook(), 'date', false, '浏览人生手记')}
- <div class="metrics">${hud('zap', '精力', reel.R(reel.g.energy), 'gold') + hud('heart', '健康', reel.R(reel.g.hp), 'red') + hud('smile', '快乐', reel.R(reel.g.joy), 'jade') + hud('wallet', '现金', '¥' + reel.money(reel.g.cash), 'gold')}</div>${reel.toolsBar()}${reel.ib('menu', systemMenu, '菜单')}</header>
+      `<header class="hud"></header>
  <div class="playArea"><div class="world"><div class="lighting ${night ? 'night' : w === 'cloud-rain' ? 'overcast' : ''}"></div>${reel.drizzle(k, w)}<div class="worldbar"><div class="row">${reel.B(reel.I('map', 19) + ' 城市', reel.cityMap, 'sceneBtn cityGo', false, '城市地图')}${scene
    .map(([v, i, t]) =>
      reel.B(
@@ -356,12 +293,41 @@ export default function installPlay(reel) {
          .join('')
      : ''
  }<div class="visitor" hidden></div></div></div>
- ${reel.invite()}${reel.g.a >= 3 ? reel.B(reel.I('activity', 16) + '压力 ' + reel.R(reel.g.stress), () => reel.panel('plan'), 'pressure ' + (reel.g.stress > 70 ? 'high' : '')) : ''}</div><aside class="${s ? 'decision' : 'receipt'}"><div class="cornerClip"></div><div class="perfs"></div><div class="story ${s ? 'pending' : 'settled'} ${s?.choices.length >= 4 ? 'tight' : ''}"><section class="storyHead">${reel.propPic(reel.still(s?.t || r?.t || '相册'), 92, 'still')}${narrative.replace('</h2>', '</h2></section>')}</div>${note}<div class="perfs"></div>${reel.ib('chevron-right', reel.toggleStory, '收起故事', 'foldStory')}</aside>${reel.openStory(s, r)}</div>
- <footer><div class="dock">${nav.map(([i, t, n]) => reel.sceneTip(t, n)).join('')}</div>
+ ${reel.invite()}${reel.g.a >= 3 ? reel.B(reel.I('activity', 16) + '压力 ' + reel.R(reel.g.stress), () => reel.panel('plan'), 'pressure ' + (reel.g.stress > 70 ? 'high' : '')) : ''}</div><aside class="${s ? 'decision' : 'receipt'}"><div class="cornerClip"></div><div class="perfs"></div><div class="story ${s ? 'pending' : 'settled'} ${s?.choices.length >= 4 ? 'tight' : ''}"></div>${note}<div class="perfs"></div>${reel.ib('chevron-right', reel.toggleStory, '收起故事', 'foldStory')}</aside>${reel.openStory(s, r)}</div>
+ <footer><div class="dock">${nav.map(([, t, n]) => reel.sceneTip(t, n)).join('')}</div>
  <div class="time">${reel.timeCue(s)}</div></footer>`,
       k,
       'game',
     )
+    const life = reel.application.progress().g
+    reel.mount('.hud', Hud, {
+      hero: life,
+      tools: reel.tools(),
+      year: reel.year(),
+      weather: w,
+      phase: reel.ages(life.a),
+      title: reel.headline(),
+      model: reel.modelId(life),
+      cap: reel.cap(),
+      cash: reel.money(life.cash),
+      onPanel: reel.panel,
+      onNotebook: reel.notebook,
+      onMenu: systemMenu,
+    })
+    reel.mount('.story', Story, {
+      age: life.a,
+      story: life.story,
+      result: life.result,
+      still: reel.still(s?.t || r?.t || '相册'),
+      choices: s?.choices.map((c) => ({
+        label: c.l,
+        reason: reel.blocked(c),
+        hint: reel.optionHint(s, c),
+      })),
+      onChoose: (i, ref) => pickStory(i, undefined, ref),
+      onPrepare: reel.prepare,
+      onPanel: reel.panel,
+    })
     reel.showStage()
     reel.markOpening()
     reel.initLand()

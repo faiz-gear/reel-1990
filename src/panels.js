@@ -445,7 +445,7 @@ export default function installPanels(reel) {
         reel.yuan(reel.g.cash) +
         '。开业后从下月开始结算。建议留出至少三个月生活费。</p>' +
         reel.stores
-          .map(([t, c, i, r, v, a], id) =>
+          .map(([t, c, i, r, , a], id) =>
             item(
               t + '　' + reel.yuan(c),
               '专长 ' + reel.industry(i) + ' · 每月固定费用 ' + reel.yuan(r),

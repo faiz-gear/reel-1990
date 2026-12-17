@@ -396,7 +396,7 @@ export default function installExchange(reel) {
           ][mode] +
           '</p>' +
           reel.stores
-            .map(([n, c, , , sales, age], i) => {
+            .map(([n, c, , , , age], i) => {
               let price = c * [2, 18, 5][mode]
               return reel.item(
                 n,

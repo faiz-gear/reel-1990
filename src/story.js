@@ -10,12 +10,10 @@ export default function installStory(reel) {
       A = reel.g.flags,
       o = reel.origin(),
       u = reel.industry(f),
-      V = reel.g.flags.tech,
       score = reel.R(reel.g.score),
       route = reel.g.a >= 18 && reel.g.job >= 0,
       tender = reel.kin()[0]
-    let job = reel.jobs[reel.g.job >= 0 ? reel.g.job : f],
-      skill = (i, x = 6) => ({ learn: [i, x], focus: i })
+    const skill = (i, x = 6) => ({ learn: [i, x], focus: i })
     let friend = (p, n = 10) => ({ who: p, n }),
       town = reel.homeTown()
     switch (a) {

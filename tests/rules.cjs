@@ -1,4 +1,4 @@
-require('./core.cjs')((reel) => {
+module.exports = (reel) => {
   const base = {
     name: '许阳',
     f: 0,
@@ -121,4 +121,5 @@ require('./core.cjs')((reel) => {
     late: reel.sum(late) / late.length,
     succession: successions,
   })
-})
+}
+if (require.main === module) require('./core.cjs')(module.exports)

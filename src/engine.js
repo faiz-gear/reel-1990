@@ -552,7 +552,7 @@ export default function installEngine(reel) {
   function trading() {
     let b = reel.g.biz
     if (!b) return { net: 0, earn: 0, cost: 0 }
-    let [s, base, i, rent, sales] = reel.stores[b.kind],
+    let [, , i, rent, sales] = reel.stores[b.kind],
       staff = b.staff
     let rev =
       sales *

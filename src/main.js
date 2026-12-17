@@ -1,3 +1,4 @@
+import { createViews } from './components/mount.ts'
 import { Application, Container, Sprite, Texture, isWebGLSupported } from 'pixi.js'
 import { ART, IC } from 'virtual:reel-assets'
 import { simulation } from './simulation.js'
@@ -21,6 +22,7 @@ Object.assign(reel, {
   IC,
   PIXI: { Application, Container, Sprite, Texture, isWebGLSupported },
   saveOk: true,
+  ...createViews(),
 })
 screens(reel)
 reel.meta = reel.read('meta', reel.meta)

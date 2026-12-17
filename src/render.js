@@ -42,6 +42,7 @@ export default function installRender(reel) {
   }
   function toggleSound() {
     sound = !sound
+    reel.projection.sound = sound
     clearInterval(music)
     if (sound) {
       audio ??= new (window.AudioContext || window.webkitAudioContext)()
@@ -54,11 +55,6 @@ export default function installRender(reel) {
       notes()
       music = setInterval(notes, reel.beatSeconds * 1000)
     }
-    reel.$$('.sound').forEach((e) => {
-      e.innerHTML = reel.I(sound ? 'volume-2' : 'volume-x')
-      e.title = sound ? '关闭声音' : '打开声音'
-      e.setAttribute('aria-label', e.title)
-    })
   }
   function modelId(p) {
     const age = (reel.g?.a || 0) + (p.offset || 0),
@@ -290,7 +286,7 @@ export default function installRender(reel) {
       app.stage.addChild(world)
       app.canvas.id = 'view'
       reel.$('#base').append(app.canvas)
-    } catch (e) {
+    } catch {
       gpu = false
       let c = document.createElement('canvas')
       c.id = 'view'

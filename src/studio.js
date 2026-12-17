@@ -1,3 +1,6 @@
+import Notebook from './components/Notebook.vue'
+import { watch } from 'vue'
+import Settings from './components/Settings.vue'
 export default function installStudio(reel) {
   const propPic = (name, size = 62, cl = '') =>
     '<img class="obj ' +
@@ -66,41 +69,16 @@ export default function installStudio(reel) {
                               reel.hash(title) % 8
                             ]
   }
-  function meter(ic, name, value, cl) {
-    let cash = ic === 'wallet',
-      val = cash ? reel.money(reel.g.cash) : value
-    return reel.B(
-      propPic(ic, 45) +
-        '<div><div class="row spread"><small>' +
-        name +
-        '</small><b>' +
-        (cash ? '¥' : '') +
-        val +
-        '</b></div>' +
-        (cash
-          ? ''
-          : '<div class="track"><i style="width:' +
-            reel.clamp((val / (ic === 'zap' ? reel.cap() : 100)) * 100) +
-            '%"></i></div>') +
-        '</div>',
-      () => reel.panel(cash ? 'asset' : ic === 'zap' ? 'plan' : 'self'),
-      'metric ' + cl,
-      false,
-      {
-        zap: '探索物品和拜访亲友会消耗精力，每年恢复至 ' + reel.cap(),
-        heart: '健康过低会影响状态，安排运动和休息有助恢复',
-        smile: '多陪伴家人、探索和放松，会让生活更快乐',
-        wallet: '打开资产，查看每月收支和家庭财务',
-      }[ic],
-    )
-  }
-  let prefs = reel.read('prefs', {
-    motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-    large: false,
-    contrast: false,
-    volume: 65,
-    tags: 0,
-  })
+  const prefs = reel.projection.preferences
+  Object.assign(prefs, reel.read('prefs', {}))
+  watch(
+    prefs,
+    () => {
+      applyPrefs()
+      if (!reel.write('prefs', prefs)) reel.toast('本次设置仅在当前窗口生效')
+    },
+    { flush: 'sync' },
+  )
   function applyPrefs() {
     const root = reel.$('#root')
     root.classList.toggle('reduce', !prefs.motion)
@@ -109,72 +87,29 @@ export default function installStudio(reel) {
     root.classList.toggle('compactPins', !prefs.tags)
   }
   applyPrefs()
-  function settings(autoAtOpen = prefs.auto) {
-    let line = (t, sub, k, a, b) =>
-      reel.item(
-        t,
-        sub,
-        reel.B(
-          prefs[k] ? a : b,
-          () => {
-            prefs[k] = !prefs[k]
-            reel.write('prefs', prefs)
-            applyPrefs()
-            settings(autoAtOpen)
-          },
-          prefs[k] ? 'primary' : 'soft',
-        ),
-      )
-    reel.modal(
+  function settings() {
+    const autoAtOpen = prefs.auto
+    reel.componentDialog(
       '放映设置',
-      (reel.screenMode === 'game'
-        ? reel.item(
-            '人生安排',
-            reel.dangerNames[reel.g.danger] +
+      Settings,
+      {
+        strategy:
+          reel.screenMode === 'game'
+            ? reel.dangerNames[reel.g.danger] +
               ' · ' +
-              (reel.presets3[reel.g.approach]?.label || '自定义'),
-            reel.chip('更改策略', reel.controls, true),
-          )
-        : '') +
-        line('阅读字号', '调整故事、选项及窗口说明的字号。', 'large', '大号', '标准') +
-        line('增强对比', '加深说明文字，强化界面边界。', 'contrast', '已开启', '已关闭') +
-        line('场景标记', '精简模式下，悬停或键盘选中可见名称。', 'tags', '图文', '精简') +
-        line('自动快进 · A', '做完选择 3 秒后到下一件事，N 可手动快进。', 'auto', '自动', '手动') +
-        line('动态效果', '关闭会减少飘尘、人物闲逛、按钮动效。', 'motion', '已开启', '已关闭') +
-        '<div class="item">' +
-        reel.B(
-          reel.I(reel.sound ? 'volume-2' : 'volume-x') + (reel.sound ? '暂停音乐' : '播放音乐'),
-          () => {
-            reel.toggleSound()
-            settings(autoAtOpen)
-          },
-          'soft',
-        ) +
-        '<div class="fill"></div>音量<input type="range" aria-label="音量" id="vol" value="' +
-        prefs.volume +
-        '" max="100"><b id="volume">' +
-        prefs.volume +
-        '%</b></div>' +
-        reel.hr +
-        '<div class="row spread">' +
-        reel.B('游玩指南', reel.help, 'link') +
-        reel.B(
-          '完成',
-          () => {
-            reel.closePanel()
-            if (!autoAtOpen && prefs.auto && reel.screenMode === 'game') reel.queueNext()
-          },
-          'primary',
-        ) +
-        '</div>',
+              (reel.presets3[reel.g.approach]?.label || '自定义')
+            : undefined,
+        onControls: reel.controls,
+        onSound: reel.toggleSound,
+        onHelp: reel.help,
+        onFinish() {
+          reel.closePanel()
+          if (!autoAtOpen && prefs.auto && reel.screenMode === 'game') reel.queueNext()
+        },
+      },
       'sliders-horizontal',
       'small',
     )
-    reel.$('#vol').oninput = (e) => {
-      prefs.volume = Number(e.target.value)
-      reel.$('#volume').textContent = prefs.volume + '%'
-      reel.write('prefs', prefs)
-    }
   }
   function focusScene() {
     let root = reel.$('#root')
@@ -446,7 +381,7 @@ export default function installStudio(reel) {
       el.classList.toggle('primary', reel.draft.join() == reel.preset[i].join())
       el.classList.toggle('soft', reel.draft.join() != reel.preset[i].join())
     })
-    let [s, f, side, rel, sport, rest] = reel.draft,
+    let [s, , side, rel, sport, rest] = reel.draft,
       str = reel.R((s + side - 2 * rest - sport - 1) / 2),
       joy = reel.R(((rest + rel - 25) * 12) / 27 - (reel.g.stress > 72 ? 9.6 : 0))
     reel.$('.projection').innerHTML =
@@ -578,7 +513,7 @@ export default function installStudio(reel) {
       const hi = Math.max(1, ...pts.map((p) => p[1])),
         lo = Math.min(0, ...pts.map((p) => p[1])),
         mapY = (v) => 143 - ((v - lo) * 118) / (hi - lo)
-      const seq = pts.map(([a, v], i) => [13 + (i * 300) / (pts.length - 1), mapY(v)])
+      const seq = pts.map(([, v], i) => [13 + (i * 300) / (pts.length - 1), mapY(v)])
       const path = seq.map((p) => p.join(' ')).join(' L')
       const prefix =
         '<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#419177" stop-opacity=".46"/><stop offset="1" stop-color="#5a9a6d" stop-opacity=".05"/></linearGradient></defs>'
@@ -789,63 +724,26 @@ export default function installStudio(reel) {
   })
   reel.$('#root').style.setProperty('--fibers', 'url(' + grain.toDataURL() + ')')
 
-  function notebook(range = 'all') {
-    const eras = [
-      [0, 5, '童年'],
-      [6, 17, '求学'],
-      [18, 29, '初入社会'],
-      [30, 44, '而立'],
-      [45, 59, '中年'],
-      [60, 115, '晚年'],
-    ].filter(([a]) => reel.g.a >= a)
-    const list =
-      range === 'all'
-        ? reel.g.log
-        : reel.g.log.filter((x) => x.a >= eras[range][0] && x.a <= eras[range][1])
-    const marks = [['all', '全部'], ...eras.map((z, i) => [i, z[2]])]
-    const focus = marks
-      .map(([v, t]) => reel.B(t, () => notebook(v), v === range ? 'on' : ''))
-      .join('')
-    const challenge = reel.challenges[reel.g.quest]
-    reel.modal(
+  function notebook() {
+    const { g, forks } = reel.application.progress()
+    const [quest, description] = reel.challenges[g.quest]
+    reel.componentDialog(
       '人生手记',
-      '<div class="tabs logTabs">' +
-        focus +
-        '</div><div class="note mission">' +
-        propPic('camera', 67) +
-        '<div class="fill"><b>' +
-        challenge[0] +
-        '　·　' +
-        (reel.g.questDone ? '心愿已达成' : '进行中') +
-        '</b><p>' +
-        challenge[1] +
-        '</p></div>' +
-        reel.B(
-          reel.I('rewind', 18) + ' 回到人生岔路',
-          () => reel.chooseFork(reel.forks),
-          'soft',
-          !reel.forks.length,
-        ) +
-        '</div>' +
-        (reel.g.review
-          ? reel.B(
-              reel.I('calendar-days', 18) +
-                ' 最近一次成长回顾　' +
-                reel.esc(reel.g.review.from) +
-                ' → ' +
-                reel.esc(reel.g.review.to),
-              () => reel.reviewPeriod(true),
-              'soft wide recentReview',
-            )
-          : '') +
-        '<div class="stack timeline">' +
-        (list.length ? reel.listLog(list) : '<p>这一页等着你写下第一件往事。</p>') +
-        '</div>',
+      Notebook,
+      {
+        age: g.a,
+        quest,
+        description,
+        completed: g.questDone,
+        canRewind: !!forks.length,
+        entries: g.log.map((x) => ({ ...x, model: reel.modelId({ f: g.f, offset: x.a - g.a }) })),
+        review: g.review,
+        onRewind: () => reel.chooseFork(reel.forks),
+        onReview: () => reel.reviewPeriod(true),
+      },
       'book-open',
       'big',
     )
-    reel.$('.sheet article').scrollTop = 0
-    sheetMoved()
   }
   function invite() {
     let text =
@@ -935,7 +833,6 @@ export default function installStudio(reel) {
     filter.checked = prefs.jobReady ?? true
     filter.onchange = () => {
       prefs.jobReady = filter.checked
-      reel.write('prefs', prefs)
       rows.forEach((v) => {
         v.hidden = filter.checked && v.dataset.ready !== 'true'
       })
@@ -1017,8 +914,8 @@ export default function installStudio(reel) {
   function allowance(f) {
     let list = reel.goods
       .map((z, i) => [z, i])
-      .filter(([[t, c, a], i]) => !reel.g.items.includes(i) && a < 18)
-    let row = list.find(([[t, c, a]]) => a >= reel.g.a) || list.at(-1) || null
+      .filter(([[, , a], i]) => !reel.g.items.includes(i) && a < 18)
+    let row = list.find(([[, , a]]) => a >= reel.g.a) || list.at(-1) || null
     let next = row?.[0]
     return (
       '<div class="personal changeJar">' +
@@ -1082,7 +979,6 @@ export default function installStudio(reel) {
     propPic,
     propNames,
     still,
-    meter,
     applyPrefs,
     settings,
     focusScene,
@@ -1124,12 +1020,7 @@ export default function installStudio(reel) {
     drizzle,
   })
   Object.defineProperties(reel, {
-    prefs: {
-      get: () => prefs,
-      set: (value) => {
-        prefs = value
-      },
-    },
+    prefs: { get: () => prefs },
     studying: {
       get: () => studying,
       set: (value) => {

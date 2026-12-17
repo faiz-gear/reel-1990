@@ -1,3 +1,6 @@
+import Title from './components/Title.vue'
+import Casting from './components/Casting.vue'
+import Rules from './components/Rules.vue'
 export default function installUi(reel) {
   const $ = (s) => document.querySelector(s),
     $$ = (s) => [...document.querySelectorAll(s)]
@@ -95,35 +98,9 @@ export default function installUi(reel) {
   }
   const L = (s, cl = '') => '<span class="tag ' + cl + '">' + s + '</span>',
     hr = '<div class="hr"></div>'
-  function toolsBar() {
-    return (
-      '<div class="tools">' +
-      ib(
-        reel.sound ? 'volume-2' : 'volume-x',
-        reel.toggleSound,
-        reel.sound ? '关闭声音' : '打开声音',
-        'sound',
-      ) +
-      ib(
-        'maximize',
-        async () => {
-          try {
-            if (document.fullscreenElement) await document.exitFullscreen()
-            else await document.documentElement.requestFullscreen()
-          } catch {
-            toast('请使用浏览器全屏功能')
-          }
-        },
-        '全屏',
-      ) +
-      ib('save', saves, '存档') +
-      ib('circle-help', help, '游玩指南') +
-      ib('settings', reel.settings, '放映设置') +
-      '</div>'
-    )
-  }
   function frame(body, k, mode = 'main') {
     reel.cancelAuto()
+    reel.release('#overlay')
     scheduleCleanup()
     if (mode !== 'game') $('#root').classList.remove('focusMode')
     $('#toast').className = ''
@@ -132,6 +109,7 @@ export default function installUi(reel) {
     reel.moveDone = null
     $('#overlay').innerHTML = ''
     page = ''
+    reel.release('main')
     $('main').className = mode
     $('main').innerHTML = body
     reel.drawBack(k)
@@ -150,6 +128,7 @@ export default function installUi(reel) {
   }
   function modal(title, content, icon = 'film', size = '', ret = null) {
     reel.cancelAuto()
+    reel.release('#overlay')
     scheduleCleanup()
     let same = page === title,
       article = $('.sheet article'),
@@ -183,7 +162,13 @@ export default function installUi(reel) {
       if (e.target.className === 'scrim') closePanel()
     }
   }
+  function componentDialog(title, component, props, icon, size, back) {
+    modal(title, '', icon, size, back)
+    reel.mount('.sheet article', component, props)
+    reel.sheetMoved()
+  }
   function closePanel() {
+    reel.release('#overlay')
     let discarded =
       page === '生活计划' &&
       draft &&
@@ -225,44 +210,34 @@ export default function installUi(reel) {
     if (read('last', 1) !== i) save()
     reel.g.done ? reel.ending() : reel.paint()
   }
+  function tools() {
+    return {
+      audio: reel.toggleSound,
+      async fullscreen() {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen()
+          else await document.documentElement.requestFullscreen()
+        } catch {
+          toast('请使用浏览器全屏功能')
+        }
+      },
+      saves,
+      help,
+      settings: reel.settings,
+    }
+  }
   function main() {
-    let last = read('last', 1),
-      v = read('slot' + last, null)
-    frame(
-      '<div class="shade"></div><div class="menuhead"><div class="mark">' +
-        I('projector', 26) +
-        ' 时光放映厅 <i></i>  命运的变量　3.0</div>' +
-        toolsBar() +
-        '</div><div class="front"><div class="kicker"><i></i> 放 映 第 ' +
-        String(reel.meta.runs.length + 1).padStart(3, '0') +
-        ' 场 </div><h1>人生重映</h1><div class="year"><i></i>1990<i></i></div><p>这一回，你想怎样度过一生？</p><div class="menu">' +
-        (v
-          ? B(
-              I('play') +
-                ' 继续放映 <small>' +
-                reel.esc(v.g.name) +
-                ' · ' +
-                ((v.g.born || 1990) + v.g.a) +
-                '</small>',
-              () => loadSlot(last),
-              'ticket',
-            )
-          : B(I('play', 26) + ' 开始人生 ' + I('arrow-right'), () => casting(), 'ticket')) +
-        (v ? B(I('ticket') + ' 开启新人生', () => casting(), 'mainlink') : '') +
-        B(
-          I('film') + ' 人生片库 <span>' + reel.pad(reel.meta.runs.length) + '</span>',
-          reel.library,
-          'mainlink',
-        ) +
-        B(I('archive') + ' 我的存档', saves, 'mainlink') +
-        (location.protocol === 'reel:'
-          ? B(I('log-out') + ' 退出游戏', () => window.close(), 'mainlink')
-          : '') +
-        '</div></div><div class="footnote"><span>一九九〇　/　中国大陆</span><span>' +
-        I('film', 17) +
-        ' 35 mm　 ·　彩色　　有声</span></div>',
-      'cover',
-    )
+    const last = read('last', 1)
+    const life = read('slot' + last, null)?.g
+    frame('', 'cover')
+    reel.mount('main', Title, {
+      tools: tools(),
+      runs: reel.meta.runs.length,
+      resume: life ? life.name + ' · ' + (life.born + life.a) : undefined,
+      onResume: () => loadSlot(last),
+      onStart: () => casting(),
+      onLibrary: reel.library,
+    })
   }
   function help() {
     modal(
@@ -591,9 +566,18 @@ export default function installUi(reel) {
   function casting(extra = null) {
     let e = reel.meta.xp,
       seed = reel.random().toString(32).slice(2, 10)
-    reel.cfg = {
+    const unlocked = Math.floor(e / 2)
+    const list = extra
+      ? [extra.o]
+      : reel
+          .shuffle(
+            Array.from({ length: Math.min(9, 3 + unlocked) }, (_, i) => i),
+            seed,
+          )
+          .slice(0, 3)
+    const initial = {
       seed,
-      o: 0,
+      o: list[0],
       f: 0,
       mode: 0,
       gift: Math.floor(reel.rand(seed) * 6),
@@ -603,168 +587,61 @@ export default function installUi(reel) {
       challenge: 0,
       quest: 0,
       begin: 0,
-      name: '陈小满',
+      name:
+        reel.origins[list[0]][9] + reel.pick(['小满', '向阳', '一鸣', '晓雨', '远', '安安'], seed),
       memory: reel.meta.runs.length ? 1 : 0,
       choice: freshSlot(),
-      list: reel
-        .shuffle(
-          Array.from({ length: Math.min(9, 3 + Math.floor(e / 2)) }, (_, i) => i),
-          seed,
-        )
-        .slice(0, 3),
       ...extra,
     }
-    if (!extra) {
-      reel.cfg.o = reel.cfg.list[0]
-      reel.cfg.name =
-        reel.origins[reel.cfg.o][9] +
-        reel.pick(['小满', '向阳', '一鸣', '晓雨', '远', '安安'], seed)
-    } else reel.cfg.list = [reel.cfg.o]
-    castView()
-  }
-  function castView() {
-    let d = reel.cfg,
-      e = reel.meta.xp,
-      select = (field, options) =>
-        options
-          .map(
-            ([key, label], i) =>
-              '<option value="' +
-              key +
-              '" ' +
-              (d[field] === key ? 'selected' : '') +
-              '>' +
-              label +
-              '</option>',
-          )
-          .join(''),
-      ng = Math.min(reel.gifts.length, 6 + Math.floor(e / 2))
-    let opts = (n, list) => '<select id="' + n + '">' + select(n, list) + '</select>'
-    let fam = d.list
-      .map((i) => {
-        let o = reel.origins[i]
-        return B(
-          '<div class="print" style="background-image:url(' +
-            reel.ART[o[8]] +
-            ')"><span>' +
-            I('map-pin', 16) +
-            o[1] +
-            '</span>' +
-            (i === d.o ? '<b>' + I('check') + '</b>' : '') +
-            '</div><section><h3>' +
-            o[0] +
-            '</h3><small>' +
-            o[2] +
-            ' × ' +
-            o[3] +
-            '</small><p>' +
-            o[4] +
-            '</p><div class="row">' +
-            L('家底 ' + '●'.repeat(o[5]) + '○'.repeat(5 - o[5])) +
-            L(reel.industry(o[6]) + '启蒙') +
-            '</div></section>',
-          () => {
-            d.o = i
-            d.name = o[9] + d.name.slice(1)
-            castView()
+    frame('', 'cover', 'casting')
+    reel.mount('main', Casting, {
+      initial,
+      xp: e,
+      families: list.map((id) => {
+        const [title, place, a, b, story, family, field, , art, surname] = reel.origins[id]
+        return {
+          id,
+          title,
+          place,
+          work: a + ' × ' + b,
+          story,
+          family,
+          industry: reel.industry(field),
+          art,
+          surname,
+        }
+      }),
+      gifts: reel.gifts.slice(0, 6 + unlocked),
+      quests: reel.challenges
+        .slice(0, Math.min(7, 3 + unlocked))
+        .map(([title, description]) => [title, description]),
+      times: reel.times,
+      relics: reel.relics.slice(0, 4 + unlocked),
+      slots: [1, 2, 3].map((i) => '第 ' + i + ' 卷' + (read('slot' + i, null) ? ' · 已用' : '')),
+      dangers: reel.dangerNames,
+      edit(rules, saveRules) {
+        componentDialog(
+          '这一生的规则',
+          Rules,
+          {
+            initial: rules,
+            dangers: reel.dangerNames,
+            approaches: reel.presets3.map((p) => p.label),
+            scenarios: e ? reel.scenarios.slice(0, 2 + unlocked) : [],
+            onSave(draft) {
+              saveRules(draft)
+              closePanel()
+            },
           },
-          'family ' + (d.o === i ? 'chosen' : ''),
+          'dices',
+          'small',
         )
-      })
-      .join('')
-    frame(
-      `<div class="castbox"><div class="row spread">${B(I('arrow-left') + ' 返回', main, 'link')}<div class="eyebrow">选角室　/　第一代 · 1990</div>${reel.chip(reel.dangerNames[d.danger] + ' · ' + (d.free ? '自由人生' : '命运人生') + '　更改规则', () => reel.screenRules(), true)}${L('人生阅历　' + e)}</div><h2>${d.from ? '换个主角，重读旧事' : '这一回，在哪里出生？'}</h2><div class="row center subt">一九九〇年　 ·　 ${d.from ? '沿着 ' + reel.esc(d.from.name) + ' 身边人的足迹，重新开始' : '从三张底片里选一张，开始你的一生。'}</div><div class="families">${fam}</div>
- <div class="castforms"><label>姓名<input id="nickname" value="${reel.esc(d.name)}" maxlength="8"></label><label>角色${opts(
-   'f',
-   [
-     [0, '男孩'],
-     [1, '女孩'],
-   ],
- )}</label><label>天赋${opts(
-   'gift',
-   reel.gifts.slice(0, ng).map((x, i) => [i, x[0]]),
- )}</label><label>人生心愿${opts(
-   'quest',
-   reel.challenges.slice(0, Math.min(7, 3 + Math.floor(e / 2))).map((x, i) => [i, x[0]]),
- )}</label><label>开局${opts(
-   'begin',
-   reel.times.map((x) => [x, x + ' 岁']),
- )}</label>${
-   e
-     ? '<label>记忆碎片' +
-       opts(
-         'memory',
-         reel.relics.slice(0, Math.min(8, 4 + Math.floor(e / 2))).map((x, i) => [i, x]),
-       ) +
-       '</label>'
-     : ''
- }<label>存档${opts(
-   'choice',
-   [1, 2, 3].map((i) => [i, '第 ' + i + ' 卷' + (read('slot' + i, null) ? ' · 已用' : '')]),
- )}</label></div>
- <div class="hint" id="talent"></div><div class="row spread castfoot"><div><div class="row">${[0, 1]
-   .map((i) =>
-     B(
-       i ? '平行人生' : '经典年代',
-       () => {
-         d.mode = i
-         castView()
-       },
-       d.mode === i ? 'primary' : 'soft',
-     ),
-   )
-   .join('')}${
-   !d.from
-     ? B(
-         I('dices', 16) + ' 随机出生',
-         () => {
-           let i = reel.pick(d.list, Math.random())
-           d.o = i
-           d.f = reel.R(Math.random())
-           d.name =
-             reel.origins[i][9] + reel.pick(['言', '远', '晓梦', '川', '青', '小雨'], Math.random())
-           d.gift = Math.floor(Math.random() * ng)
-           castView()
-         },
-         'link',
-       )
-     : ''
- }</div><small>${d.mode ? '产业与投资走势每一局都可能不同。' : '按年代设定发展机会，经济数值为模拟值。'}${e ? '' : '　可调整危险程度和生活节奏。'}</small></div>${B('放映这一生 ' + I('play'), begin, 'ticket')}</div></div>`,
-      'cover',
-      'casting',
-    )
-    const info = () =>
-      ($('#talent').innerHTML =
-        I('sparkles', 18) +
-        ' ' +
-        reel.gifts[d.gift][1] +
-        '　·　' +
-        I('flag', 17) +
-        ' ' +
-        reel.challenges[d.quest][1] +
-        ([
-          '',
-          '　·　旧照留住朋友',
-          '　·　旧账本提示市场',
-          '　·　旧车票解锁见闻',
-          '　·　家人更信任你',
-          '　·　求职准备更充分',
-          '　·　更亲近同桌',
-          '　·　写作基础提高',
-        ][d.memory] || ''))
-    info()
-    $$('.castforms select').forEach(
-      (el) =>
-        (el.onchange = () => {
-          d[el.id] = Number(el.value)
-          info()
-        }),
-    )
-    $('#nickname').oninput = (e) =>
-      (d.name = e.target.value.replace(/[^\u3400-\u9fffA-Za-z0-9·]/g, ''))
+      },
+      onBack: main,
+      onBegin: begin,
+    })
   }
-  function begin() {
-    let { choice, list, ...d } = reel.cfg
+  function begin({ choice, ...d }) {
     if (!d.name.trim()) {
       toast('先为主角取一个中文、字母或数字名字')
       return
@@ -801,10 +678,10 @@ export default function installUi(reel) {
     toast,
     L,
     hr,
-    toolsBar,
     frame,
     scheduleCleanup,
     modal,
+    componentDialog,
     closePanel,
     confirmIt,
     save,
@@ -819,7 +696,7 @@ export default function installUi(reel) {
     saves,
     freshSlot,
     casting,
-    castView,
+    tools,
     begin,
   })
   Object.defineProperties(reel, {

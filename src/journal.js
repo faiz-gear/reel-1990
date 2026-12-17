@@ -1,54 +1,5 @@
 export default function installJournal(reel) {
   const dangerNames = ['岁月静好', '真实人生', '命运无常']
-  function screenRules(d = reel.cfg) {
-    let picker = (name, k, items) =>
-      '<h3>' +
-      name +
-      '</h3><div class="wrap">' +
-      items
-        .map((v, i) =>
-          reel.chip(
-            v,
-            () => {
-              d[k] = i
-              screenRules(d)
-            },
-            d[k] === i,
-          ),
-        )
-        .join('') +
-      '</div>'
-    reel.modal(
-      '这一生的规则',
-      picker('突发意外与寿命', 'danger', dangerNames) +
-        '<small>' +
-        [
-          '降低突发死亡风险，适合专心经营。',
-          '有疾病、事故，也可能提前离世。',
-          '包括童年在内，各年龄段风险更高。',
-        ][d.danger] +
-        '</small>' +
-        picker('人生选择的随机结果', 'free', ['命运人生', '自由人生']) +
-        '<small>命运人生中，同一时点、条件和选择会得到相同结果。自由人生重新选择时会再抽取结果。</small>' +
-        picker(
-          '日常管理',
-          'approach',
-          reel.presets3.map((v) => v.label),
-        ) +
-        '<p>开始后可在放映设置中逐项修改管理策略。</p>' +
-        (reel.meta.xp
-          ? picker(
-              '特殊开局',
-              'challenge',
-              reel.scenarios.slice(0, Math.min(8, 2 + Math.floor(reel.meta.xp / 2))),
-            )
-          : '') +
-        reel.hr +
-        reel.chip('保存规则', reel.castView, true),
-      'dices',
-      'small',
-    )
-  }
   function controls() {
     const fields = [
       ['autoRead', '自动归档普通近况'],
@@ -629,10 +580,6 @@ export default function installJournal(reel) {
         .join('')
     )
   }
-  function pendingOptions(s) {
-    if (!s || s.tag === 'health' || s.back || reel.g.a < 15 || (!s.node && !s.pivot)) return ''
-    return reel.B(reel.I('calendar-range', 17) + ' 先作准备 · 限三个月', prepare, 'prepare')
-  }
   function prepare() {
     let s = reel.g.story
     if (!s || s.back) return
@@ -698,7 +645,6 @@ export default function installJournal(reel) {
   }
   Object.assign(reel, {
     dangerNames,
-    screenRules,
     controls,
     readMailbox,
     readLetter,
@@ -710,7 +656,6 @@ export default function installJournal(reel) {
     familyDesk,
     collections,
     bio,
-    pendingOptions,
     prepare,
   })
 }

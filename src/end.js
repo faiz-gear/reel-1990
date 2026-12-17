@@ -66,7 +66,6 @@ export default function installEnd(reel) {
       mar = reel.g.spouse === i,
       like = reel.close(p),
       dated = p.mem.length > 1,
-      hasKid = reel.g.people.some((x) => x.kid),
       romance =
         i >= 2 &&
         !p.kid &&
@@ -331,7 +330,7 @@ export default function installEnd(reel) {
               ? reel.B('重映最近一卷的岔路', () => chooseFork(reel.meta.forks), 'primary')
               : '') +
             reel.meta.runs
-              .map((v, i) =>
+              .map((v) =>
                 reel.item(
                   v.name + '　·　' + v.results[0],
                   v.job +

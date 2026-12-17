@@ -224,7 +224,6 @@ export default function installReviews(reel) {
   }
   function toggleAuto() {
     reel.prefs.auto = !reel.prefs.auto
-    reel.write('prefs', reel.prefs)
     cancelAuto()
     if (reel.page === '成长回顾') {
       reel.$('.readTime').textContent = reel.prefs.auto ? '下次自动快进' : '已切回手动'

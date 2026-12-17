@@ -361,7 +361,7 @@ export default function installAlmanac(reel) {
       nodes.push(node)
     }
   }
-  function nodeChoice(opt, p, node) {
+  function nodeChoice(opt, p) {
     let [l, ...bits] = opt.split(' '),
       e = {},
       hint = []

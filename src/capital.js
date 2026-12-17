@@ -249,7 +249,7 @@ export default function installCapital(reel) {
   }
   const tiers = ['小店', '门店', '连锁', '公司', '区域集团', '引资扩张', '上市公司']
   function openBranch(kind, mode) {
-    const [t, c, , r, , age] = reel.stores[kind],
+    const [t, c, , , , age] = reel.stores[kind],
       price = c * (mode === 0 ? 2 : mode === 1 ? 18 : 5)
     if (reel.g.a < age || reel.g.cash < price) return false
     reel.g.cash -= price

@@ -1,10 +1,11 @@
-const fs = require('fs'),
-  assert = require('node:assert/strict')
-const code = require('../modules')
-  .logic.map((n) => fs.readFileSync('src/' + n + '.js', 'utf8'))
-  .join('\n')
-const run = (fn) =>
-  new Function('assert', 'localStorage', code + '\n;(' + fn.toString() + ')()')(assert, {
-    setItem() {},
-  })
-module.exports = run
+// Transitional direct rule checks for the 3.0 baseline.
+const { simulation } = require('../src/simulation.js')
+module.exports = (run) =>
+  run(
+    simulation({
+      now: Date.now,
+      random: Math.random,
+      assert: require('node:assert/strict'),
+      meta: { runs: [], forks: [], seen: [], xp: 0, unlock: [] },
+    }),
+  )

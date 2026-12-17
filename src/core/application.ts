@@ -59,7 +59,17 @@ export function attachApplication(engine: Simulation, options: Options) {
       )
         return '请检查主角与开局条件'
       engine.slot = slot
-      engine.start(structuredClone(operation.hero))
+      const selected = structuredClone(hero)
+      const past = engine.meta.runs[0]
+      if (past && !selected.from) {
+        selected.echo = {
+          name: past.name,
+          seed: past.seed,
+          f: past.f,
+          trade: past.mainTrade ?? past.cast?.[0]?.trade,
+        }
+      }
+      engine.start(selected)
     } else {
       const story = engine.g?.story
       if (!story) return '这次选择已经处理'

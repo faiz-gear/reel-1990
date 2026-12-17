@@ -48,8 +48,7 @@ const head = {
   <button class="who" @click="$emit('panel', 'self')">
     <span class="avatar" :style="head"></span>
     <div>
-      <b>{{ hero.name }}</b
-      ><small>{{ title }} · {{ hero.a }} 岁</small>
+      <b>{{ hero.name }}</b><small>{{ title }} · {{ hero.a }} 岁</small>
     </div>
   </button>
   <button class="date" title="浏览人生手记" aria-label="浏览人生手记" @click="$emit('notebook')">
@@ -72,8 +71,7 @@ const head = {
       <img class="obj" width="45" height="45" draggable="false" :src="ART['obj_' + icon]" alt="" />
       <div>
         <div class="row spread">
-          <small>{{ label }}</small
-          ><b>{{ icon === 'wallet' ? '¥' + cash : Math.round(value) }}</b>
+          <small>{{ label }}</small><b>{{ icon === 'wallet' ? '¥' + cash : Math.round(value) }}</b>
         </div>
         <div v-if="icon !== 'wallet'" class="track">
           <i

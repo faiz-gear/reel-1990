@@ -71,8 +71,7 @@ const next = { asset: '看看房产', job: '查看职业机会', biz: '筹备创
       >
         <span class="index">{{ i + 1 }}</span>
         <div class="fill">
-          <b>{{ choice.label }}</b
-          ><small>{{ choice.reason || choice.hint }}</small>
+          <b>{{ choice.label }}</b><small>{{ choice.reason || choice.hint }}</small>
         </div>
         <Icon :name="choice.reason ? 'lock' : 'chevron-right'" :size="17" />
       </button>

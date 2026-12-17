@@ -149,3 +149,22 @@ it('拒绝非法姓名和不存在的出身或档位', () => {
     expect(result.progress.g).toBeNull()
   }
 })
+
+it('开局能从人生片库带入旧相识，输入的角色资料保持不变', () => {
+  const past = { name: '王晓', f: 0, seed: 'past', mainTrade: 5 }
+  const app = createApplication({
+    initial: { meta: { xp: 4, runs: [past], seen: [], forks: [], unlock: [] } },
+  })
+  const { progress } = app.dispatch({ type: 'start', hero })
+  expect(progress.g!.people).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        name: past.name,
+        role: '旧相识',
+        trade: 5,
+        echo: true,
+      }),
+    ]),
+  )
+  expect(hero).not.toHaveProperty('echo')
+})

@@ -1,6 +1,6 @@
 # 人生重映：1990 · 命运的变量
 
-版本 3.0.0。第一代主角于 1990 年出生在中国大陆。你可以在儿时的老屋里翻相册，选择专业、进厂或开店，也可以在退休后把人生交给已成年的孩子。
+版本 4.0.0。第一代主角于 1990 年出生在中国大陆。你可以在儿时的老屋里翻相册，选择专业、进厂或开店，也可以在退休后把人生交给已成年的孩子。
 
 ## 打开游戏
 
@@ -13,7 +13,7 @@ npm run build
 
 首次安装需要联网或已缓存的 npm 依赖。仓库已包含构建所需的 WebP 图片，无需安装 Blender 或使用图像生成服务。
 
-用电脑浏览器打开 `outputs/人生重映1990-v3.0.html`。推荐桌面版 Chrome，窗口至少 1280 × 720。PixiJS、插图、图标、片名字体、故事、角色动画和声音都在文件内。游玩不需要网络、账号或本地服务器。声音默认关闭，右上角可打开。无 WebGL 时会尝试 Canvas 2D。
+用电脑浏览器打开 `outputs/人生重映1990-v4.0.html`。推荐桌面版 Chrome，窗口至少 1280 × 720。PixiJS、插图、图标、片名字体、故事、角色动画和声音都在文件内。游玩不需要网络、账号或本地服务器。声音默认关闭，右上角可打开。无 WebGL 时会尝试 Canvas 2D。
 
 新玩家可在「开始人生 → 更改规则」选择寿命风险、随机方式和管理策略。选「岁月静好」可大幅降低早逝概率。「真实人生」采用标准风险，「命运无常」会提高风险。三档均可能遭遇意外和提前离世。
 
@@ -55,17 +55,18 @@ npm run build
 
 ## 开发与测试
 
-修改源码后，在仓库根目录重新运行 `npm run build`，再按需执行以下测试。
+用 `npm run dev` 启动支持热更新的 Vite 开发服务器。正式构建会在 `outputs/` 写入单个 HTML，不清理旧文件。3.0 的原始代码保留在提交 `89649cf`，在独立工作树中运行 `npm ci` 和 `npm run build` 即可重建旧版。两个版本的本地进度互相隔离，请保留各自的整份备份。
 
 ```sh
-npm test
+npm run check
+npm run build
 npm run browser
 npm run long
 ```
 
-浏览器测试使用 Playwright Core 和本地 Chrome，默认查找 macOS 上的 Google Chrome。其他位置请设置环境变量 `CHROME_PATH`。测试使用独立离线浏览器上下文，截图保存在 `qa/`。需要特定角色和余额的测试只在测试页面临时注入状态访问，构建成品不包含测试入口。
+`npm run check` 依次运行严格类型检查、ESLint、Prettier 和 `npm test`。Vitest 通过 `src/core/application.ts` 公开入口复现选角和剧情选择，沿用的 3.0 回归还检查内容、边界和短程模拟。核心行和分支覆盖率各须达到 80%，报告保存在 `coverage/`。每个 PR 都执行快速检查和离线验证，主分支、版本标签和手动工作流还执行一万局模拟。
 
-存档迁移测试默认使用 `tests/v21.fixture.json`。如果有旧版 HTML，可将其放在 `outputs/人生重映1990.html`，或用 `PREVIOUS_HTML` 指定文件路径，测试将优先从旧版导出存档。
+浏览器测试使用 Playwright Core 和本地 Chrome，默认查找 macOS 上的 Google Chrome。其他位置请设置环境变量 `CHROME_PATH`。测试直接打开本次生成的单文件，分别在 WebGL 和 Canvas 2D 下执行开局、剧情、住处、备份和重载。另用同一份开局备份对照数字键、鼠标和无界面结算。截图、下载文件和验证日志在 `qa/`。
 
 ### Codex 项目技能
 
@@ -84,7 +85,9 @@ npm run long
 
 | 文件 | 内容 |
 | --- | --- |
-| build.js、modules.js | 资源内嵌、模块顺序和构建 |
+| vite.config.mjs、assets.mjs | 单文件构建、资源和许可证内嵌 |
+| src/core、simulation.js | 应用操作入口、每局独立的模拟规则 |
+| src/components、screens.js | Vue 界面、放映偏好与过渡面板 |
 | src/engine.js、life.js、growth.js | 月结算、数值波动、选择与成长回顾、存档迁移 |
 | src/childhood.js、story.js、almanac.js、crossroads.js | 童年、年代主线、跨年事件和人生转折 |
 | src/ties.js、family.js、destiny.js | 来信与关系、子女接班、健康、第二身份与片尾 |

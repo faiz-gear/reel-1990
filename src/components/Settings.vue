@@ -22,8 +22,7 @@ const rows = [
   </div>
   <div v-for="[key, name, hint, on, off] of rows" :key="key" class="item">
     <div class="fill">
-      <b>{{ name }}</b
-      ><small>{{ hint }}</small>
+      <b>{{ name }}</b><small>{{ hint }}</small>
     </div>
     <SwitchRoot v-model="prefs[key]" :class="prefs[key] ? 'primary' : 'soft'" :aria-label="name">{{
       prefs[key] ? on : off

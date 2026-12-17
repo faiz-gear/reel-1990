@@ -57,8 +57,7 @@ const entries = computed(() => {
         ></i>
       </div>
       <div>
-        <small>{{ item.d }}</small
-        ><b>{{ item.t }}</b>
+        <small>{{ item.d }}</small><b>{{ item.t }}</b>
         <p>{{ item.b }}</p>
       </div>
     </div>

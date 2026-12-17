@@ -647,10 +647,6 @@ export default function installUi(reel) {
       return
     }
     const act = () => {
-      if (reel.meta.runs.length && !d.from) {
-        let m = reel.meta.runs[0]
-        d.echo = { name: m.name, seed: m.seed, f: m.f, trade: m.mainTrade ?? m.cast[0].trade }
-      }
       const result = reel.application.dispatch({ type: 'start', hero: d, slot: choice })
       if (!result.applied) return toast(result.reason)
       reel.sceneKey = ''

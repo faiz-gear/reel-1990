@@ -13,6 +13,7 @@ export interface Hero {
   challenge?: number
   memory?: number
   opening?: number[]
+  echo?: { name: string; seed: string; f: number; trade?: number }
   from?: { name: string; seed: string; f: number; mainTrade?: number; trade?: number }
 }
 
@@ -59,7 +60,7 @@ export interface Life extends Hero {
 
 export interface Library {
   xp: number
-  runs: { name: string; f: number; seed: string; mainTrade: number }[]
+  runs: { name: string; f: number; seed: string; mainTrade: number; cast?: { trade: number }[] }[]
   seen: string[]
   forks: Life[]
   unlock: string[]

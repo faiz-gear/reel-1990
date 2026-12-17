@@ -35,7 +35,7 @@ export default function installPanels(reel) {
     if (n === 'controls') return reel.controls()
     if (n === 'letters') return reel.readMailbox()
     if (n === 'library') return reel.library()
-    let s = '',
+    let s,
       h = reel.g.a,
       k = reel.g.focus,
       p = reel.g.plan,

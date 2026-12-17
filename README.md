@@ -67,6 +67,12 @@ npm run long
 
 存档迁移测试默认使用 `tests/v21.fixture.json`。如果有旧版 HTML，可将其放在 `outputs/人生重映1990.html`，或用 `PREVIOUS_HTML` 指定文件路径，测试将优先从旧版导出存档。
 
+### Codex 项目技能
+
+在 Codex 中打开本仓库即可使用 `.agents/skills/`，无需全局安装。用 `$grill-with-docs` 澄清需求，或用 `$tdd`、`$code-review` 辅助实现与评审。[AGENTS.md](AGENTS.md) 已配置本项目的工单、分诊和领域文档约定。
+
+用 [`$verify-reel-1990`](.agents/skills/verify-reel-1990/SKILL.md) 实测单文件游戏，或先执行 `npm run build`，再从仓库根目录运行 `.agents/skills/verify-reel-1990/scripts/verify.cjs saves`。它在独立的离线 Chrome 中验证开局、导出与恢复，证据留在 `qa/verify-reel-1990/`。`$maintain-verification-skill` 用于审查或更新功能地图，`$create-verification-skill` 用于新增验证流程。上游版本、许可证及更新方法见 [技能来源](.agents/UPSTREAM.md)。
+
 ### 3.0 验证记录
 
 - `tests/long.cjs` 模拟了 10,000 条从出生到结局的标准风险人生。脚本主动求职、处理来信，部分角色会开店、投资或退休。共完成 2,397,853 次剧情决策，抽到 14 个职业、50 个转折和 51 种结局印记。全部年龄合计出现 485 个不同标题，50 岁及以后出现 315 个。标题数包含家庭称谓变体，同一标题下也可能有不同选择。

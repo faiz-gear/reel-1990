@@ -1,5 +1,5 @@
 const run = require('./core.cjs')
-run(() => {
+run((reel) => {
   const n = Number(process.env.COUNT || 10000)
   const counts = {},
     themesSeen = new Set(),
@@ -21,8 +21,8 @@ run(() => {
     zero = 0
   for (let i = 0; i < n; i++) {
     if (i % 1000 === 0)
-      console.log('simulated', i, 'elapsed', R((Date.now() - started) / 1000), 's')
-    start({
+      console.log('simulated', i, 'elapsed', reel.R((Date.now() - started) / 1000), 's')
+    reel.start({
       seed: 'universe.' + i,
       name: '林溪',
       f: i % 2,
@@ -39,62 +39,75 @@ run(() => {
     let visited = new Set(),
       before = 0,
       major = i % 14
-    for (let j = 0; !g.done && j < 1600; j++) {
-      if (g.story) {
-        let s = g.story
+    for (let j = 0; !reel.g.done && j < 1600; j++) {
+      if (reel.g.story) {
+        let s = reel.g.story
         if (s.node || s.pivot) {
-          assert(!visited.has(s.t), 'repeated ' + s.t)
+          reel.assert(!visited.has(s.t), 'repeated ' + s.t)
           visited.add(s.t)
           if (s.node) stories.add(s.t)
           if (s.pivot) pivots.add(s.t)
         }
         if (s.tag === 'health') incidents++
-        if (g.a >= 50) late.add(s.t)
+        if (reel.g.a >= 50) late.add(s.t)
         titles.add(s.t)
         actions++
-        let opts = s.choices.map((c, k) => (blocked(c) ? -1 : k)).filter((x) => x >= 0)
-        assert(opts.length > 0, s.t)
-        let k = choose(opts, 'respond.' + j)
+        let opts = s.choices.map((c, k) => (reel.blocked(c) ? -1 : k)).filter((x) => x >= 0)
+        reel.assert(opts.length > 0, s.t)
+        let k = reel.choose(opts, 'respond.' + j)
         if (s.t === '录取的夏天' && i % 3 !== 0) k = opts[0]
-        decide(k, major)
-      } else if (g.mail.length) {
-        let m = g.mail[0],
-          s = letterStory(m),
-          opts = s.choices.map((c, k) => (blocked(c) ? -1 : k)).filter((v) => v >= 0)
-        assert(opts.length > 0, m.type)
-        assert(answerMail(m, choose(opts, 'letter' + j)), m.type)
+        reel.decide(k, major)
+      } else if (reel.g.mail.length) {
+        let m = reel.g.mail[0],
+          s = reel.letterStory(m),
+          opts = s.choices.map((c, k) => (reel.blocked(c) ? -1 : k)).filter((v) => v >= 0)
+        reel.assert(opts.length > 0, m.type)
+        reel.assert(reel.answerMail(m, reel.choose(opts, 'letter' + j)), m.type)
       } else {
-        if (g.a >= 18 && !enrolled() && !g.retired && g.job < 0) {
+        if (reel.g.a >= 18 && !reel.enrolled() && !reel.g.retired && reel.g.job < 0) {
           // When qualified the simulation also sits the three entrance assessments.
-          let rule = entryRule(major)
-          if (rule.needsTest && !rule.missing.length && g.energy >= 20) {
-            g.flags['exam' + major] = true
-            g.energy -= 20
+          let rule = reel.entryRule(major)
+          if (rule.needsTest && !rule.missing.length && reel.g.energy >= 20) {
+            reel.g.flags['exam' + major] = true
+            reel.g.energy -= 20
           }
-          let opts = jobs.map((j, k) => k).filter((k) => entryRule(k).ok)
+          let opts = reel.jobs.map((j, k) => k).filter((k) => reel.entryRule(k).ok)
           if (opts.length) {
             let t = opts.includes(major)
               ? major
-              : opts.includes(g.focus)
-                ? g.focus
-                : choose(opts, 'hire' + j)
-            if (changeJob(t)) jobsSeen.add(t)
+              : opts.includes(reel.g.focus)
+                ? reel.g.focus
+                : reel.choose(opts, 'hire' + j)
+            if (reel.changeJob(t)) jobsSeen.add(t)
           }
         }
         if (
-          g.job >= 0 &&
-          g.level < 3 &&
-          g.xp >= [75, 180, 330][g.level] &&
-          g.skills[g.job] >= [12, 32, 68][g.level]
+          reel.g.job >= 0 &&
+          reel.g.level < 3 &&
+          reel.g.xp >= [75, 180, 330][reel.g.level] &&
+          reel.g.skills[reel.g.job] >= [12, 32, 68][reel.g.level]
         )
-          g.level++
-        if (g.a >= 25 && g.a < 60 && g.cash > 80000 && i % 2 === 0 && !g.strategy[1])
-          g.strategy[1] = R(finances().net * 0.15) > 0 ? R(finances().net * 0.15) : 0
-        if (g.a >= 25 && g.a < 35 && g.spouse >= 0 && !children().length)
-          welcome(g.people[g.spouse])
-        if (g.a >= 30 && g.a < 42 && !g.biz && i % 7 === 0 && g.cash > stores[0][1]) {
-          g.cash -= stores[0][1]
-          g.biz = {
+          reel.g.level++
+        if (
+          reel.g.a >= 25 &&
+          reel.g.a < 60 &&
+          reel.g.cash > 80000 &&
+          i % 2 === 0 &&
+          !reel.g.strategy[1]
+        )
+          reel.g.strategy[1] =
+            reel.R(reel.finances().net * 0.15) > 0 ? reel.R(reel.finances().net * 0.15) : 0
+        if (reel.g.a >= 25 && reel.g.a < 35 && reel.g.spouse >= 0 && !reel.children().length)
+          reel.welcome(reel.g.people[reel.g.spouse])
+        if (
+          reel.g.a >= 30 &&
+          reel.g.a < 42 &&
+          !reel.g.biz &&
+          i % 7 === 0 &&
+          reel.g.cash > reel.stores[0][1]
+        ) {
+          reel.g.cash -= reel.stores[0][1]
+          reel.g.biz = {
             kind: 0,
             staff: 0,
             ad: 0,
@@ -107,34 +120,40 @@ run(() => {
             total: 0,
           }
         }
-        if (g.a >= 35 && g.a < 45 && i % 5 === 0 && g.cash > 120000 && g.holdings.length === 0)
-          openBranch(i % 9, 0)
-        if (g.a >= 60 && !g.retired && i % 3 !== 0) retire()
-        if (g.a >= 54 && !before) {
-          before = g.a
-          costs.push(total())
+        if (
+          reel.g.a >= 35 &&
+          reel.g.a < 45 &&
+          i % 5 === 0 &&
+          reel.g.cash > 120000 &&
+          reel.g.holdings.length === 0
+        )
+          reel.openBranch(i % 9, 0)
+        if (reel.g.a >= 60 && !reel.g.retired && i % 3 !== 0) reel.retire()
+        if (reel.g.a >= 54 && !before) {
+          before = reel.g.a
+          costs.push(reel.total())
         }
-        next(1200)
+        reel.next(1200)
       }
-      assert(
-        g.cash >= 0 &&
-          Number.isSafeInteger(g.cash) &&
-          Number.isFinite(total()) &&
-          g.debt >= 0 &&
-          g.hp >= 0 &&
-          g.hp <= 100 &&
-          g.energy >= 0 &&
-          Number.isFinite(g.skills[g.focus]),
-        i + ' ' + g.a,
+      reel.assert(
+        reel.g.cash >= 0 &&
+          Number.isSafeInteger(reel.g.cash) &&
+          Number.isFinite(reel.total()) &&
+          reel.g.debt >= 0 &&
+          reel.g.hp >= 0 &&
+          reel.g.hp <= 100 &&
+          reel.g.energy >= 0 &&
+          Number.isFinite(reel.g.skills[reel.g.focus]),
+        i + ' ' + reel.g.a,
       )
     }
-    assert(g.done, 'never ends ' + i)
-    for (let [j, k] of [40, 60, 80].entries()) if (g.a < k) deaths[j]++
-    clock += g.a
-    for (const t of g.ending.results) themesSeen.add(t)
-    if (g.debt > g.cash) seenCredit++
-    if (total() > 1e7) high++
-    if (g.a < 18) zero++
+    reel.assert(reel.g.done, 'never ends ' + i)
+    for (let [j, k] of [40, 60, 80].entries()) if (reel.g.a < k) deaths[j]++
+    clock += reel.g.a
+    for (const t of reel.g.ending.results) themesSeen.add(t)
+    if (reel.g.debt > reel.g.cash) seenCredit++
+    if (reel.total() > 1e7) high++
+    if (reel.g.a < 18) zero++
   }
   costs.sort((a, b) => a - b)
   console.log(
@@ -153,10 +172,10 @@ run(() => {
         late: late.size,
         catalogScenes: stories.size,
         forks: pivots.size,
-        pivotMissing: forksText.map((x) => x[1]).filter((t) => !pivots.has(t)),
+        pivotMissing: reel.forksText.map((x) => x[1]).filter((t) => !pivots.has(t)),
         endingTags: themesSeen.size,
         jobIds: [...jobsSeen],
-        seconds: R((Date.now() - started) / 1000),
+        seconds: reel.R((Date.now() - started) / 1000),
       },
       null,
       2,

@@ -1,6 +1,7 @@
-// Major forks. Trigger keys represent eligibility, not guaranteed outcomes.
-// Each offer can be passed over. Terms are visible before the decision.
-const forksText = `
+export default function installCrossroads(reel) {
+  // Major forks. Trigger keys represent eligibility, not guaranteed outcomes.
+  // Each offer can be passed over. Terms are visible before the decision.
+  const forksText = `
 school|最后一天的借读名额|城里学校空出一个名额，住宿费能减半，平时却要住校。|去住校|寄宿生|q16 b-6 s8|在家附近继续读|b10 y6
 school|被划掉的校队名单|名单上缺一个替补。教练提醒你，集训会占掉整个假期。|把假期给赛场|校队选手|m7 f12 q-6 F7|继续补上最弱的两门课|q14 s5
 school|少年宫的器材箱|老师把望远镜交给愿意每周来值班的孩子。|接手观测记录|少年观测员|v10 i10 m3|把名额让给同桌|b12 e5
@@ -52,173 +53,180 @@ late|回乡修谱|大家想请你把几代人的散页重新编在一起。|留�
 late|邻居家的空房间|小区提出让年轻人和老人结伴居住。|加入互助养老|互助住户|!sharehome y13|先当周末志愿者|r9 e8
 late|重回第一天|学校请退休的人给小学生讲第一天上班的故事。|做一本晚年的回忆录|口述史作者|!royalty T5 m8 ~1|在操场讲给孩子听|m0 j10
 `
-  .trim()
-  .split('\n')
-  .map((x) => x.split('|'))
-function pivot(owner) {
-  const a = g.a
-  let keys = [
-    a < 18 && a >= 10 ? 'school' : '',
-    enrolled() ? 'student' : '',
-    a >= 19 && a <= 38 && !g.edu ? 'under' : '',
-    g.job >= 0 && !g.retired ? 'job' : '',
-    a >= 18 && (g.job === 3 || g.skills[3] >= 55) ? 'tech' : '',
-    a >= 18 && ([1, 8, 9, 13].includes(g.job) || g.royalty) ? 'creative' : '',
-    g.biz ? 'business' : '',
-    g.debt > 30000 ? 'debt' : '',
-    a >= 20 && g.cash < 6000 && a < 60 ? 'poor' : '',
-    g.cash >= 1500000 ? 'wealth' : '',
-    a >= 35 && kin().some((p) => p.id < 2) ? 'family' : '',
-    g.spouse >= 0 ? 'mate' : '',
-    children().some((p) => p.offset + a >= 16) ? 'kid' : '',
-    a >= 58 ? 'late' : '',
-  ]
-  const offers = forksText.filter(
-    ([k, t]) =>
-      keys.includes(k) &&
-      !g.past.includes(t) &&
-      !(k === 'wealth' && t === '退市的风险' && sum(g.port) < 50000) &&
-      !(t === '提前到来的星期天' && (g.retired || a < 40)),
-  )
-  const v = choose(offers, 'pivot' + stamp())
-  if (!v) return null
-  let [key, t, b, yes, style, fx, no, alt] = v,
-    p =
+    .trim()
+    .split('\n')
+    .map((x) => x.split('|'))
+  function pivot(owner) {
+    const a = reel.g.a
+    let keys = [
+      a < 18 && a >= 10 ? 'school' : '',
+      reel.enrolled() ? 'student' : '',
+      a >= 19 && a <= 38 && !reel.g.edu ? 'under' : '',
+      reel.g.job >= 0 && !reel.g.retired ? 'job' : '',
+      a >= 18 && (reel.g.job === 3 || reel.g.skills[3] >= 55) ? 'tech' : '',
+      a >= 18 && ([1, 8, 9, 13].includes(reel.g.job) || reel.g.royalty) ? 'creative' : '',
+      reel.g.biz ? 'business' : '',
+      reel.g.debt > 30000 ? 'debt' : '',
+      a >= 20 && reel.g.cash < 6000 && a < 60 ? 'poor' : '',
+      reel.g.cash >= 1500000 ? 'wealth' : '',
+      a >= 35 && reel.kin().some((p) => p.id < 2) ? 'family' : '',
+      reel.g.spouse >= 0 ? 'mate' : '',
+      reel.children().some((p) => p.offset + a >= 16) ? 'kid' : '',
+      a >= 58 ? 'late' : '',
+    ]
+    const offers = forksText.filter(
+      ([k, t]) =>
+        keys.includes(k) &&
+        !reel.g.past.includes(t) &&
+        !(k === 'wealth' && t === '退市的风险' && reel.sum(reel.g.port) < 50000) &&
+        !(t === '提前到来的星期天' && (reel.g.retired || a < 40)),
+    )
+    const v = reel.choose(offers, 'pivot' + reel.stamp())
+    if (!v) return null
+    let [key, t, b, yes, style, fx, no, alt] = v,
+      p =
+        key === 'mate'
+          ? reel.g.people[reel.g.spouse]
+          : key === 'kid'
+            ? reel.children().find((p) => p.offset + a >= 16)
+            : owner
+    const s = reel.E(
+      t,
+      b,
+      reel.nodeChoice(yes + ' ' + fx + ' #' + style, p),
+      reel.nodeChoice(no + ' ' + alt, p),
+    )
+    s.tag =
       key === 'mate'
-        ? g.people[g.spouse]
-        : key === 'kid'
-          ? children().find((p) => p.offset + a >= 16)
-          : owner
-  const s = E(t, b, nodeChoice(yes + ' ' + fx + ' #' + style, p), nodeChoice(no + ' ' + alt, p))
-  s.tag =
-    key === 'mate'
-      ? 'love'
-      : key === 'business'
-        ? 'hustle'
-        : key === 'wealth'
-          ? 'market'
-          : key === 'school'
-            ? 'school'
-            : ['job', 'creative', 'tech'].includes(key)
-              ? 'career'
-              : 'life'
-  s.major = true
-  s.pivot = true
-  s.pid = p?.id
-  const e = s.choices[0].e
-  s.choices[0].desc = style + ' · ' + s.choices[0].desc
-  if (
-    e.cash < 0 &&
-    g.cash < -e.cash &&
-    -e.cash < g.cash + 20000 &&
-    p &&
-    close(p) >= 58 &&
-    !p.gone
-  ) {
-    let x = -e.cash - g.cash
-    s.choices.push(
-      C(
-        '请' + p.name + '帮忙垫付',
-        '欠款 ' + yuan(x),
-        { ...e, who: p.id, cash: -g.cash, debt: x, favor: -3, n: 4 },
-        '你约好了还款时间，把这笔钱计入了负债。',
-      ),
+        ? 'love'
+        : key === 'business'
+          ? 'hustle'
+          : key === 'wealth'
+            ? 'market'
+            : key === 'school'
+              ? 'school'
+              : ['job', 'creative', 'tech'].includes(key)
+                ? 'career'
+                : 'life'
+    s.major = true
+    s.pivot = true
+    s.pid = p?.id
+    const e = s.choices[0].e
+    s.choices[0].desc = style + ' · ' + s.choices[0].desc
+    if (
+      e.cash < 0 &&
+      reel.g.cash < -e.cash &&
+      -e.cash < reel.g.cash + 20000 &&
+      p &&
+      reel.close(p) >= 58 &&
+      !p.gone
+    ) {
+      let x = -e.cash - reel.g.cash
+      s.choices.push(
+        reel.C(
+          '请' + p.name + '帮忙垫付',
+          '欠款 ' + reel.yuan(x),
+          { ...e, who: p.id, cash: -reel.g.cash, debt: x, favor: -3, n: 4 },
+          '你约好了还款时间，把这笔钱计入了负债。',
+        ),
+      )
+    }
+    if (
+      reel.g.eq > 65 &&
+      p &&
+      !p.gone &&
+      p.id > 1 &&
+      ['job', 'business', 'tech', 'creative'].includes(key)
     )
+      s.choices.push(
+        reel.C(
+          '请' + p.name + '出面协商',
+          '以人脉争取缓冲期',
+          { who: p.id, n: 4, stress: -9, rep: 3, risk: 1 },
+          '三个人把各自的顾虑摊开来谈，最后决定这回先不改变安排。',
+        ),
+      )
+    return s
   }
-  if (
-    g.eq > 65 &&
-    p &&
-    !p.gone &&
-    p.id > 1 &&
-    ['job', 'business', 'tech', 'creative'].includes(key)
-  )
-    s.choices.push(
-      C(
-        '请' + p.name + '出面协商',
-        '以人脉争取缓冲期',
-        { who: p.id, n: 4, stress: -9, rep: 3, risk: 1 },
-        '三个人把各自的顾虑摊开来谈，最后决定这回先不改变安排。',
-      ),
-    )
-  return s
-}
-function pivotAct(e, r, p) {
-  if (r.fail) return
-  switch (e.action) {
-    case 'evening':
-      g.edu = 1
-      g.major = g.focus === 6 ? 4 : g.focus
-      g.grad = g.a + 3
-      break
-    case 'promote':
-      if (g.job >= 0) {
-        g.level = Math.min(3, g.level + 1)
-        mark(title())
-      }
-      break
-    case 'pausework':
-      g.flags.unpaid = stamp() + 6
-      break
-    case 'exclusive':
-      g.flags.exclusive = stamp() + 36
-      break
-    case 'rebrand':
-      if (g.biz) g.biz.reach = 100
-      break
-    case 'closeStore':
-      g.biz = null
-      break
-    case 'delegate':
-      if (g.biz) g.biz.mode = 3
-      break
-    case 'retireNow':
-      g.flags.earlyRetire = 1
-      retire()
-      break
-    case 'scholar':
-      defer(36, { type: 'scholar' })
-      break
-    case 'inn':
-    case 'angel':
-    case 'courtyard':
-    case 'cinema':
-      g.holdings.push({
-        name: e.style,
-        kind: e.action === 'inn' ? 5 : e.action === 'angel' ? 3 : 7,
-        stage: 2,
-        value: -e.cash,
-        rate: 0.0045,
-        auto: true,
-      })
-      break
-    case 'reduce':
-      g.port.forEach((v, i) => {
-        if (i !== 0 && i !== 6) trade(i, R(v / 2), false)
-      })
-      break
-    case 'safehome':
-      g.flags.ramp = true
-      break
-    case 'pairhome':
-      g.city = p.town = homeTown()
-      break
-    case 'learnMate':
-      p.guided = true
-      p.study = clamp(p.study + 28)
-      break
-    case 'awayKid':
-      p.town = g.city === '北京' ? '上海' : '北京'
-      p.guided = true
-      break
-    case 'fundKid':
-      p.savings += 15000
-      p.path += 18
-      break
-    case 'road':
-      g.flags.sea = true
-      break
-    case 'sharehome':
-      g.flags.sharehome = true
-      break
+  function pivotAct(e, r, p) {
+    if (r.fail) return
+    switch (e.action) {
+      case 'evening':
+        reel.g.edu = 1
+        reel.g.major = reel.g.focus === 6 ? 4 : reel.g.focus
+        reel.g.grad = reel.g.a + 3
+        break
+      case 'promote':
+        if (reel.g.job >= 0) {
+          reel.g.level = Math.min(3, reel.g.level + 1)
+          reel.mark(reel.title())
+        }
+        break
+      case 'pausework':
+        reel.g.flags.unpaid = reel.stamp() + 6
+        break
+      case 'exclusive':
+        reel.g.flags.exclusive = reel.stamp() + 36
+        break
+      case 'rebrand':
+        if (reel.g.biz) reel.g.biz.reach = 100
+        break
+      case 'closeStore':
+        reel.g.biz = null
+        break
+      case 'delegate':
+        if (reel.g.biz) reel.g.biz.mode = 3
+        break
+      case 'retireNow':
+        reel.g.flags.earlyRetire = 1
+        reel.retire()
+        break
+      case 'scholar':
+        reel.defer(36, { type: 'scholar' })
+        break
+      case 'inn':
+      case 'angel':
+      case 'courtyard':
+      case 'cinema':
+        reel.g.holdings.push({
+          name: e.style,
+          kind: e.action === 'inn' ? 5 : e.action === 'angel' ? 3 : 7,
+          stage: 2,
+          value: -e.cash,
+          rate: 0.0045,
+          auto: true,
+        })
+        break
+      case 'reduce':
+        reel.g.port.forEach((v, i) => {
+          if (i !== 0 && i !== 6) reel.trade(i, reel.R(v / 2), false)
+        })
+        break
+      case 'safehome':
+        reel.g.flags.ramp = true
+        break
+      case 'pairhome':
+        reel.g.city = p.town = reel.homeTown()
+        break
+      case 'learnMate':
+        p.guided = true
+        p.study = reel.clamp(p.study + 28)
+        break
+      case 'awayKid':
+        p.town = reel.g.city === '北京' ? '上海' : '北京'
+        p.guided = true
+        break
+      case 'fundKid':
+        p.savings += 15000
+        p.path += 18
+        break
+      case 'road':
+        reel.g.flags.sea = true
+        break
+      case 'sharehome':
+        reel.g.flags.sharehome = true
+        break
+    }
   }
+  Object.assign(reel, { forksText, pivot, pivotAct })
 }

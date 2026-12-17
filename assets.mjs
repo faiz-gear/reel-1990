@@ -1,14 +1,11 @@
-const fs = require('fs'),
-  read = (f) => fs.readFileSync(f, 'utf8'),
+import fs from 'node:fs'
+const read = (f) => fs.readFileSync(f, 'utf8'),
   base = (f) => fs.readFileSync(f).toString('base64')
-const { logic, views } = require('./modules')
-let src = [...logic, ...views].map((x) => read('src/' + x + '.js')).join('\n')
 let icons = {},
   dir = 'node_modules/lucide-static/icons/'
 for (let i of read('icons').trim().split(/\s+/)) {
   if (!fs.existsSync(dir + i + '.svg')) {
-    console.log('missing icon', i)
-    continue
+    throw new Error('缺少图标 ' + i)
   }
   icons[i] = read(dir + i + '.svg')
     .split('<svg')[1]
@@ -46,14 +43,31 @@ for (let f of fs.readdirSync('art').filter((f) => f.endsWith('webp')))
   art[f.split('.')[0]] = 'data:image/webp;base64,' + base('art/' + f)
 for (let f of fs.readdirSync('materials').filter((x) => x.endsWith('.webp')))
   art[f.split('.')[0]] = 'data:image/webp;base64,' + base('materials/' + f)
-let licenses = ['pixi.js', 'lucide-static', '@fontsource/ma-shan-zheng']
-  .map((n) => n + '\n' + read('node_modules/' + n + '/LICENSE'))
-  .join('\n')
-let vendor = read('node_modules/pixi.js/dist/pixi.min.js')
-  .replace(/\/\/# sourceMappingURL=[^\n]+/g, '')
-  .replace(/<\/script/gi, '<\\/script')
-let html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#443021"><title>人生重映：1990 · 命运的变量</title><link rel="icon" href="data:,"><style>${ff}\n${read('src/design.css')}${read('src/studio.css')}${read('src/reel.css')}${read('src/destiny.css')}</style></head><body>
-<div id="root"><div id="base"></div><main></main><div id="overlay"></div><div id="toast" role="status"></div></div><input type="file" id="file" accept=".json" hidden>
-<script>${vendor}</script><script>(()=>{const ART=${JSON.stringify(art)},IC=${JSON.stringify(icons)};\n${src}\n})();</script><!--\n${licenses.replaceAll('--', '—')}\n--></body></html>`
-fs.mkdirSync('outputs', { recursive: true })
-fs.writeFileSync('outputs/人生重映1990-v3.0.html', html)
+
+const packages = JSON.parse(read('package-lock.json')).packages
+const licenses = [read('LICENSES.txt')]
+for (const [dir, info] of Object.entries(packages)) {
+  if (!dir || info.dev || !fs.existsSync(dir)) continue
+  const docs = fs.readdirSync(dir).filter((name) => /^(licen[cs]e|notice)(\..+)?$/i.test(name))
+  licenses.push(dir.split('node_modules/').at(-1) + ' ' + info.version + ' (' + info.license + ')')
+  for (const file of docs) licenses.push(read(dir + '/' + file))
+}
+
+export default {
+  name: 'reel-assets',
+  resolveId(id) {
+    if (id === 'virtual:reel-assets') return '\0' + id
+  },
+  load(id) {
+    if (id === '\0virtual:reel-assets')
+      return 'export const ART=' + JSON.stringify(art) + ', IC=' + JSON.stringify(icons)
+  },
+  transformIndexHtml(html) {
+    return html
+      .replace('</head>', () => '<style>' + ff + '</style></head>')
+      .replace(
+        '</body>',
+        () => '<!--\n' + licenses.join('\n').replaceAll('--', '—') + '\n--></body>',
+      )
+  },
+}

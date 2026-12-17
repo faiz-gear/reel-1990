@@ -369,7 +369,13 @@
   border: 1px dashed #f5c086;
 }
 .bunTray .full {
-  background: radial-gradient(ellipse at 50% 36%, #c88748 3%, #f8db9b 10%, #fff5cf 35%, #edc382 70%);
+  background: radial-gradient(
+    ellipse at 50% 36%,
+    #c88748 3%,
+    #f8db9b 10%,
+    #fff5cf 35%,
+    #edc382 70%
+  );
   border: 0;
   box-shadow: 1px 2px 3px #45201285;
 }

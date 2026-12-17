@@ -7,7 +7,7 @@ description: Verify player-facing behavior in the offline browser game 人生重
 
 ## Launch
 
-From the repo root, use Node.js 26. Run `npm ci` if dependencies are missing, then `npm run build` for the current checkout. The build writes `outputs/人生重映1990-v3.0.html`; the browser runs it directly via `file:`. No server, credentials, or external service are required. Set `CHROME_PATH` to a Chrome executable if it isn't at the macOS default used by `tests/launch.cjs`.
+From the repo root, use Node.js 26. Run `npm ci` if dependencies are missing, then `npm run build` for the current checkout. The build writes `outputs/人生重映1990-v4.0.html`; the browser runs it directly via `file:`. No server, credentials, or external service are required. Set `CHROME_PATH` to a Chrome executable if it isn't at the macOS default used by `tests/launch.cjs`.
 
 The helper starts a fresh headless Chrome with an offline, disposable Playwright context. Do not attach to a player's browser or point it at a personal profile. The title heading 「人生重映」 and an actionable entry button indicate readiness.
 

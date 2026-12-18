@@ -1,12 +1,14 @@
+import { view } from './view.ts'
+import { summary } from './summary.ts'
 import { familyView, familyAction, type FamilyOperation } from './household.ts'
 import { manageBusiness, type BusinessOperation } from './business.ts'
 import { quote, type Order } from './trade.ts'
 import { accountView, assetAction, type AssetOperation } from './accounts.ts'
 import { careerView, careerAction, type CareerOperation } from './career.ts'
 import { createExploration, type ActivityOperation } from './activities.ts'
-import { simulation } from '../simulation.js'
-import { manageMonth, type MonthOperation } from './months.ts'
-import type { Hero, Plot, Progress, Simulation, Snapshot } from './model'
+import { simulation } from './session.ts'
+import { adviser, manageMonth, type MonthOperation } from './months.ts'
+import type { Hero, Plot, Progress, Snapshot } from './model'
 
 import {
   createSaves,
@@ -34,56 +36,33 @@ type Gameplay =
   | { type: 'choose'; ref: string; index: number; field?: number }
 
 export function createApplication(options: Options = {}) {
-  const engine: Simulation = simulation({
+  const engine = simulation({
     catalog: options.catalog,
     content: options.content,
     g: null,
     forks: [],
     slot: 1,
     meta: { xp: 0, runs: [], seen: [], forks: [], unlock: [] },
-    ...structuredClone(options.initial),
+    ...(structuredClone(options.initial) as Partial<Progress>),
     now: options.now ?? Date.now,
     random: options.random ?? Math.random,
   })
 
-  const {
-    dispatch,
-    progress,
-    status,
-    idle,
-    ready,
-    backup,
-    career,
-    family,
-    accounts,
-    quote: previewOrder,
-    scene,
-    practiceMenu,
-  } = attachApplication(engine, options)
-  return {
-    dispatch,
-    progress,
-    status,
-    idle,
-    ready,
-    backup,
-    career,
-    family,
-    accounts,
-    quote: previewOrder,
-    scene,
-    practiceMenu,
-  }
-}
-
-// Existing panels share this session during migration. Only a confirmed action commits.
-export function attachApplication(engine: Simulation, options: Options) {
   const saves = createSaves(engine, options)
   const exploration = createExploration(engine)
 
+  let cached: Snapshot<Progress> | undefined
+  let lastLife = engine.g
+  let lastLibrary = engine.meta
   function progress() {
     const { g, forks, slot, meta } = engine
-    return freeze(structuredClone({ g, forks, slot, meta }))
+    // Restoring an import or opening storage can complete between dispatches.
+    if (!cached || lastLife !== g || lastLibrary !== meta || cached.slot !== slot) {
+      lastLife = g
+      lastLibrary = meta
+      cached = freeze(structuredClone({ g, forks, slot, meta }))
+    }
+    return cached
   }
 
   function execute(operation: Gameplay) {
@@ -191,7 +170,7 @@ export function attachApplication(engine: Simulation, options: Options) {
     return alerts
   }
 
-  function dispatch(operation: Operation) {
+  function apply(operation: Operation) {
     const storage = isSaveOperation(operation)
     const reason = storage ? saves.handle(operation) : (saves.blocked() ?? execute(operation))
     const alerts =
@@ -199,11 +178,21 @@ export function attachApplication(engine: Simulation, options: Options) {
     return {
       applied: !reason,
       reason,
-      progress: progress(),
       saveStatus: saves.status(),
       alerts,
       preview: saves.preview(),
     }
+  }
+  type Outcome = ReturnType<typeof apply>
+  function dispatch(
+    operation: Operation,
+    projection: 'summary',
+  ): Outcome & { progress: ReturnType<typeof summary> }
+  function dispatch(operation: Operation): Outcome & { progress: ReturnType<typeof progress> }
+  function dispatch(operation: Operation, projection?: 'summary') {
+    cached = undefined
+    const result = apply(operation)
+    return { ...result, progress: projection === 'summary' ? summary(engine) : progress() }
   }
   return {
     dispatch,
@@ -212,8 +201,14 @@ export function attachApplication(engine: Simulation, options: Options) {
     accounts: () => accountView(engine),
     career: () => careerView(engine),
     quote: (order: Order) => quote(engine, order),
-    ...saves,
-    settle,
+    coach: () => adviser(engine),
+    view: view(engine),
+    ready: saves.ready,
+    idle: saves.idle,
+    status: saves.status,
+    backup: saves.backup,
+    blocked: saves.blocked,
+    protection: saves.protection,
     scene: () => freeze(exploration.scene()),
     practiceMenu: (id: string) => freeze(exploration.practiceMenu(id)),
   }

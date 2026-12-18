@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import Icon from './Icon.vue'
 interface Story {
   ref: string
@@ -10,15 +10,15 @@ interface Story {
   tag?: string
   core?: boolean
   back?: boolean
-  node?: boolean
+  node?: number
 }
 interface Receipt {
   t: string
   b: string
-  fx: string[]
-  why?: string[]
+  fx: readonly string[]
+  why?: readonly string[]
   grade?: string
-  next?: 'asset' | 'job' | 'biz'
+  next?: string
 }
 const { story, result } = defineProps<{
   age: number
@@ -39,7 +39,7 @@ const label = story?.pivot
         : story?.core
           ? '人生片段'
           : '街巷往事'
-const next = { asset: '看看房产', job: '查看职业机会', biz: '筹备创业' }
+const next: Record<string, string> = { asset: '看看房产', job: '查看职业机会', biz: '筹备创业' }
 </script>
 <template>
   <section class="storyHead">

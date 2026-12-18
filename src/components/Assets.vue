@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import AccountTabs from './AccountTabs.vue'
 import { yuan } from './money'
 import type { Life, Snapshot } from '../core/model'

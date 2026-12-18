@@ -1,5 +1,5 @@
 import { Application, Container, Sprite, Texture, isWebGLSupported } from 'pixi.js'
-import { ART } from 'virtual:reel-assets'
+import { ART } from './art.ts'
 
 // The stage receives only the cast and props for this frame. No simulation or storage handles.
 interface Character {

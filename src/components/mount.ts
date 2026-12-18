@@ -18,7 +18,7 @@ export const useProjection = defineStore('projection', {
   }),
 })
 
-// A frame may own several Vue roots. Unmount them before a legacy renderer replaces their hosts.
+// The frame, dialog and persistent save indicator have independent lifetimes.
 export function createViews() {
   const pinia = createPinia()
   const projection = useProjection(pinia)

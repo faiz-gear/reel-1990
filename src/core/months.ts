@@ -16,6 +16,7 @@ const ruleKeys = [
 ] as const
 
 export type MonthOperation =
+  | { type: 'prepare'; ref: string; consult?: boolean }
   | { type: 'archive' }
   | { type: 'approach'; index: number }
   | { type: 'review'; seconds: 0 | 2 | 5 | 10 }
@@ -29,9 +30,60 @@ export type MonthOperation =
   | { type: 'advance'; months: number; auto?: boolean; acceptGap?: boolean }
   | { type: 'plan'; parts: readonly number[]; focus: number }
 
+export function adviser(engine: Simulation) {
+  const g = engine.g
+  if (!g || !g.story?.choices.find((x) => x.e.risk || (x.e.cash ?? 0) < 0)?.e.risk) return
+  const friend = g.people
+    .filter((p) => !p.gone && p.at <= g.a && p.id >= 2 && p.offset + g.a >= 18 && !p.kid)
+    .sort((a, b) => engine.close(b) - engine.close(a))[0]
+  if (friend)
+    return {
+      name: friend.name,
+      id: friend.id,
+      available: g.energy >= 10 && engine.close(friend) >= 28,
+    }
+}
+
 export function manageMonth(engine: Simulation, operation: MonthOperation) {
   const g = engine.g
   if (!g || g.done) return '没有进行中的人生'
+  if (operation.type === 'prepare') {
+    const s = g.story
+    if (
+      !s ||
+      operation.ref !== s.ref ||
+      s.back ||
+      g.a < 15 ||
+      s.tag === 'health' ||
+      !(s.node || s.pivot)
+    )
+      return '本次决定无法暂缓或已经处理'
+    if (operation.consult) {
+      const coach = adviser(engine)
+      if (!coach?.available) return '需要 10 精力，朋友亲近度需达到 28'
+      s.coach = coach.id
+      engine.remember(g.people[coach.id], '为「' + s.t + '」出主意', 5)
+      g.energy -= 10
+    }
+    const at = engine.stamp()
+    g.agenda.push({ at: at + 3, story: { ...s, back: true, original: at }, returning: true })
+    g.story = null
+    g.result = {
+      t: '留出三个月',
+      story: s.t,
+      fx: [],
+      b:
+        '「' +
+        s.t +
+        '」将在 ' +
+        Math.floor((at + 3) / 12) +
+        ' 年 ' +
+        (((at + 3) % 12) + 1) +
+        ' 月回来。你可以先筹钱、练习或调整计划。',
+    }
+    engine.log(s.t, '申请了三个月准备时间。')
+    return null
+  }
   if (operation.type === 'archive') {
     if (!g.letters.length) return '没有待归档的近况'
     for (const text of g.letters) g.archive.unshift({ title: '近况', date: engine.idate(), text })

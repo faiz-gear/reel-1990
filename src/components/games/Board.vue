@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../../art.ts'
 defineProps<{ art: string; instructions: string }>()
 </script>
 <template>

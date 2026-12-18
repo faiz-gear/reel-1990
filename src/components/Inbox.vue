@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Life, Mail, Snapshot } from '../core/model'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import Portrait from './Portrait.vue'
 const { g } = defineProps<{
   g: Snapshot<Life>

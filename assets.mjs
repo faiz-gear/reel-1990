@@ -60,7 +60,13 @@ export default {
   },
   load(id) {
     if (id === '\0virtual:reel-assets')
-      return 'export const ART=' + JSON.stringify(art) + ', IC=' + JSON.stringify(icons)
+      return (
+        'export const ART=Object.freeze(' +
+        JSON.stringify(art) +
+        '), IC=Object.freeze(' +
+        JSON.stringify(icons) +
+        ')'
+      )
   },
   transformIndexHtml(html) {
     return html

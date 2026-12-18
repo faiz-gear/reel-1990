@@ -1,3 +1,4 @@
+import Family from './components/Family.vue'
 import Inbox from './components/Inbox.vue'
 import Letter from './components/Letter.vue'
 import Clinic from './components/Clinic.vue'
@@ -128,129 +129,37 @@ export default function installJournal(reel) {
     )
   }
   function familyDesk() {
-    let w = reel.g.willPlan,
-      kids = reel.children(),
-      p = reel.g.people[reel.g.spouse],
-      able = reel.g.done || reel.g.retired
-    const set = (field, x) => reel.reform(() => (w[field] = x), familyDesk)
-    let s =
-      '<div class="fundhead"><section><small>第 ' +
-      reel.g.generation +
-      ' 代 · ' +
-      reel.g.born +
-      ' 年出生</small><b>' +
-      reel.g.name +
-      '　' +
-      reel.g.a +
-      ' 岁</b></section><section><small>家庭净资产</small><b>' +
-      reel.yuan(reel.total()) +
-      '</b></section></div>'
-    if (reel.g.ancestors.length)
-      s +=
-        '<h3>家族放映册</h3>' +
-        reel.g.ancestors
-          .map((x) =>
-            reel.item(
-              x.name + '　' + x.born + ' — ' + x.when,
-              x.cause + ' · 留下 ' + reel.yuan(x.part),
-            ),
-          )
-          .join('')
-    if (!reel.g.done && reel.g.a >= 22 && kids.length < 3) {
-      const offer = (t, k, off = false) =>
-        reel.chip(
-          t,
-          () =>
-            reel.confirmIt(
-              t + '？',
-              '需要 20 精力，抚育费用按月支付，孩子会做自己的决定。',
-              () => reel.reform(() => reel.welcome(p, k), familyDesk),
-              familyDesk,
-            ),
-          false,
-          off || reel.g.energy < 20,
-        )
-      s +=
-        '<div class="wrap">' +
-        (p
-          ? offer(
-              '共同抚育',
-              '出生',
-              reel.g.a > 51 ||
-                p.offset + reel.g.a < 22 ||
-                p.offset + reel.g.a > 54 ||
-                reel.close(p) < 68 ||
-                kids.some((x) => x.offset + reel.g.a < 2) ||
-                (reel.year() < 2016 && kids.length >= 1) ||
-                (reel.year() < 2021 && kids.length >= 2),
-            )
-          : '') +
-        offer('申请收养', '收养') +
-        (p && reel.g.flags.remarried ? offer('接来继子女', '重组家庭') : '') +
-        '</div><small>共同抚育需伴侣亲近度达到 68，双方满 22 岁，最小的孩子满 2 岁。家庭可照料三位子女。</small>'
-    }
-    if (!reel.g.done && reel.g.a >= 45 && !reel.g.retired && reel.total() >= 1500000)
-      s += reel.item(
-        '提前退休',
-        '保留现有资产，退休后可提前交棒。',
-        reel.chip('退休', () =>
+    const { g } = reel.application.progress()
+    reel.componentDialog(
+      '家庭与传承',
+      Family,
+      {
+        g,
+        family: reel.application.family(),
+        onAction(op, title, description) {
+          const run = () => commit(op, familyDesk)
+          if (title) reel.confirmIt(title, description, run, familyDesk)
+          else run()
+        },
+        onInherit(id) {
           reel.confirmIt(
-            '提前退休？',
-            '工资结算将改为退休金。',
-            () =>
-              reel.reform(() => {
-                reel.retire()
-                reel.g.flags.earlyRetire = true
-              }, familyDesk),
+            '跟随' + g.people[id].name + '继续？',
+            '年份保持 ' + reel.year() + ' 年 ' + (g.m + 1) + ' 月，保留原人生并另选存档。',
+            () => {
+              reel.slotPicker((slot, overwrite) => {
+                const result = reel.application.dispatch({ type: 'inherit', slot, id, overwrite })
+                if (!result.applied) return reel.toast(result.reason)
+                reel.paint(result.alerts)
+              }, true)
+            },
             familyDesk,
-          ),
-        ),
-      )
-    s +=
-      '<h3>子女与传承</h3><p>退休后交棒可安排净资产的四分之一。离世后先扣负债，保留伴侣应得份额，再分配公益款与遗产。指定接班人优先以企业权益抵扣份额。采用简化游戏规则。</p>'
-    if (!reel.g.done)
-      s +=
-        '<div class="wrap">' +
-        reel.chip('平均分配', () => set('split', 'equal'), w.split === 'equal') +
-        reel.chip('接班人优先', () => set('split', 'prefer'), w.split === 'prefer') +
-        [0, 10, 50]
-          .map((n) => reel.chip('公益 ' + n + '%', () => set('charity', n), w.charity === n))
-          .join('') +
-        '</div>'
-    s +=
-      kids
-        .map((c) =>
-          reel.item(
-            c.name +
-              ' · ' +
-              (reel.g.a + c.offset) +
-              ' 岁' +
-              (c.id === w.heir ? ' · 指定接班人' : ''),
-            c.career + '　可分配 ' + reel.yuan(reel.settlement(c).part),
-            (!reel.g.done ? reel.chip('指定', () => set('heir', c.id)) : '') +
-              reel.chip(
-                '接班',
-                () =>
-                  reel.confirmIt(
-                    '跟随' + c.name + '继续？',
-                    '年份保持 ' + reel.year() + ' 年，保留原人生并另选存档。',
-                    () =>
-                      reel.slotPicker((j) => {
-                        if (reel.inherit(c.id)) {
-                          reel.slot = j
-                          reel.paint(reel.application.settle())
-                        }
-                      }),
-                    familyDesk,
-                  ),
-                true,
-                !able || reel.g.a + c.offset < 18,
-              ),
-          ),
-        )
-        .join('') ||
-      '<div class="note">目前没有可以接班的子女。单身与不育儿也有完整的人生结局。</div>'
-    reel.modal('家庭与传承', s, 'users', '', reel.g.done ? reel.closePanel : reel.people)
+          )
+        },
+      },
+      'users',
+      '',
+      g.done ? reel.closePanel : reel.people,
+    )
   }
   function collections() {
     let book = reel.meta.book || {}

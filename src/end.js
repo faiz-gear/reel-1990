@@ -126,7 +126,7 @@ export default function installEnd(reel) {
       'small',
     )
   }
-  function slotPicker(fn) {
+  function slotPicker(fn, preserve = false) {
     const data = reel.application.backup()
     reel.modal(
       '要存在哪一卷？',
@@ -145,6 +145,7 @@ export default function installEnd(reel) {
                     : fn(i, false),
                 ),
               'soft',
+              preserve && i === reel.slot,
             ),
           )
         })

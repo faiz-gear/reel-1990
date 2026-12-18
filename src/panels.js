@@ -132,6 +132,7 @@ export default function installPanels(reel) {
         'map-pin',
         'small',
       )
+    if (n === 'invest') return reel.portfolio()
     if (n === 'job' && reel.g.a < 18) return reel.careerDream()
     if (['job', 'biz', 'projects', 'group'].includes(n)) {
       s = tabs(

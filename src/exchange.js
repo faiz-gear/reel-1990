@@ -1,3 +1,4 @@
+import Investments from './components/Investments.vue'
 export default function installExchange(reel) {
   // Cash transfers only from validated numeric inputs. Quotes use completed months.
   const chip = (label, fn, active = false, off = false) =>
@@ -9,235 +10,81 @@ export default function installExchange(reel) {
     if (msg) reel.toast(msg)
   }
   const funds = () => reel.panel('invest')
-  const investedProfit = (i) => reel.g.port[i] - reel.g.basis[i] + reel.g.realized[i]
-  const signedMoney = (x) => (x > 0 ? '+' : '') + reel.yuan(x)
-  function miniChart(i) {
+  function marketView(name, i) {
     let pts = [100]
     for (let j = -24; j < 0; j++) {
-      let m = reel.g.m + j
+      const m = reel.g.m + j
       pts.push(
         pts.at(-1) * (1 + reel.rateMonth(i, ((m % 12) + 12) % 12, reel.g.a + Math.floor(m / 12))),
       )
     }
-    let lo = Math.min(...pts),
+    const lo = Math.min(...pts),
       hi = Math.max(...pts)
-    let path = pts.map((x, j) => j * 6 + ',' + (39 - ((x - lo) * 33) / (hi - lo || 1))).join(' ')
-    return (
-      '<svg class="quotes" viewBox="0 0 144 48"><polyline points="' +
-      path +
-      '" fill="none" stroke="' +
-      (pts.at(-1) >= 100 ? '#b94d2f' : '#187665') +
-      '" stroke-width="2.4" stroke-linejoin="round"/></svg>'
-    )
-  }
-  function portfolio() {
-    const sumProfit = reel.sum(reel.markets.map((_, i) => investedProfit(i)))
-    return (
-      '<div class="fundhead"><section><small>持有市值</small><b>' +
-      reel.yuan(reel.sum(reel.g.port)) +
-      '</b></section><section><small>' +
-      (reel.g.legacySince ? '迁移以来' : '累计') +
-      '损益 · 含分红</small><b>' +
-      signedMoney(sumProfit) +
-      '</b></section>' +
-      chip('定投与再平衡', strategyView, true) +
-      chip('交易记录', flowView) +
-      '</div>' +
-      '<p class="tinyPrint">按月计价 · 近 24 个月模拟走势，红涨绿跌。' +
-      (reel.g.legacySince
-        ? '旧持仓以 ' + reel.g.legacySince + ' 的市值为初始成本。'
-        : '成本按平均持仓成本计算。') +
-      '</p>' +
-      reel.markets
-        .map((name, i) => {
-          const block = reel.eligibility(i, true),
-            sell = reel.eligibility(i, false),
-            n = reel.g.port[i],
-            last = reel.rateMonth(i, (reel.g.m + 11) % 12, reel.g.m ? reel.g.a : reel.g.a - 1)
-          return (
-            '<div class="marketRow"><div><b>' +
-            name +
-            '</b><small>' +
-            reel.instruments[i][0] +
-            ' · 月涨跌 ' +
-            reel.sign(reel.R(last * 1000) / 10) +
-            '%</small></div>' +
-            miniChart(i) +
-            '<div><b>' +
-            reel.yuan(n) +
-            '</b><small>损益 ' +
-            signedMoney(investedProfit(i)) +
-            '</small></div>' +
-            chip(block || '买入', () => tradeView(i, true), !block, !!block || !reel.g.cash) +
-            chip(sell || '卖出', () => tradeView(i, false), false, !n || !!sell) +
-            '</div>'
-          )
-        })
-        .join('')
-    )
-  }
-  function tradeView(i, buy) {
-    let available = buy ? reel.g.cash : reel.g.port[i],
-      reserve = reel.reserveCash(),
-      op = buy ? '买入' : '卖出'
-    let name = reel.markets[i]
-    reel.modal(
-      op + ' · ' + name,
-      '<div class="fundhead"><section><small>' +
-        (buy ? '可用现金' : '可卖市值') +
-        '</small><b>' +
-        reel.yuan(available) +
-        '</b></section><section><small>持仓成本</small><b>' +
-        reel.yuan(reel.g.basis[i]) +
-        '</b></section>' +
-        miniChart(i) +
-        '</div><p>' +
-        reel.instruments[i][0] +
-        '风险 · ' +
-        reel.instruments[i][5] +
-        (reel.g.memory === 2 || reel.g.gift === 6
+    const line = pts.map((x, j) => j * 6 + ',' + (39 - ((x - lo) * 33) / (hi - lo || 1))).join(' ')
+    const last = reel.rateMonth(i, (reel.g.m + 11) % 12, reel.g.m ? reel.g.a : reel.g.a - 1)
+    return {
+      name,
+      line,
+      up: pts.at(-1) >= 100,
+      risk: reel.instruments[i][0],
+      note: reel.instruments[i][5],
+      rate: Math.round(last * 1000) / 10,
+      buy: reel.eligibility(i, true),
+      sell: reel.eligibility(i, false),
+      trend:
+        reel.g.memory === 2 || reel.g.gift === 6
           ? ' · 趋势预感' + (reel.market(i) > 0 ? '偏强' : '偏弱')
-          : '') +
-        '</p>' +
-        '<label class="sumInput">交易金额（元）<input id="amount" type="text" inputmode="numeric" placeholder="输入任意整数金额" autocomplete="off"></label><div class="quickFunds">' +
-        [1000, 10000, 100000, 1000000]
-          .map((n) => chip(n < 1e4 ? '1 千' : n / 1e4 + ' 万', () => set(n), false, n > available))
-          .join('') +
-        [10, 25, 50, 100]
-          .map((n) =>
-            chip(n === 100 ? '全部' : n + '%', () => set(Math.floor((available * n) / 100))),
-          )
-          .join('') +
-        '</div><div class="note" id="estimate"></div>' +
-        reel.B('确认' + op, () => submit(), 'primary wide tradeSubmit', true),
-      'trending-up',
-      'small',
-      funds,
-    )
-    const el = reel.$('#amount'),
-      btn = reel.$('.tradeSubmit')
-    const amount = () => (/^\d+$/.test(el.value.trim()) ? Number(el.value) : 0)
-    function set(n) {
-      el.value = String(n)
-      preview()
-    }
-    function preview() {
-      let n = amount(),
-        left = reel.g.cash + (buy ? -n : n),
-        valid = n >= 1 && Number.isSafeInteger(n) && n <= available
-      btn.disabled = !valid
-      reel.$('#estimate').textContent = valid
-        ? '交易后现金 ' +
-          reel.yuan(left) +
-          ' · 持仓 ' +
-          reel.yuan(reel.g.port[i] + (buy ? n : -n)) +
-          (buy && left < reserve ? '　低于 ' + reel.g.reserve + ' 个月备用金目标。' : '') +
-          (!buy
-            ? '　卖出损益 ' + signedMoney(n - reel.R((reel.g.basis[i] * n) / reel.g.port[i]))
-            : '')
-        : '请输入 1 至 ' + reel.fmt(available) + ' 之间的整元金额'
-    }
-    function submit() {
-      const n = amount()
-      if (btn.disabled) return
-      const execute = () => {
-        if (!reel.trade(i, n, buy)) return reel.toast('资金或持仓不足，交易未生效')
-        reel.update(op + name + ' ' + reel.yuan(n), 'invest')
-      }
-      if (n >= 100000 || (buy && (reel.g.cash - n < reserve || i === 5 || i >= 8)))
-        reel.confirmIt(
-          '确认这笔交易？',
-          op + ' ' + name + ' ' + reel.yuan(n) + '。' + reel.$('#estimate').textContent,
-          execute,
-          () => tradeView(i, buy),
-        )
-      else execute()
-    }
-    el.oninput = preview
-    el.onkeydown = (e) => {
-      if (e.key === 'Enter' && !e.repeat) submit()
-    }
-    preview()
-    el.focus()
-  }
-  function strategyView() {
-    reel.modal(
-      '定投与再平衡',
-      '<div class="note">先支付生活费、利息与还款，保留备用金。余款不足将按比例缩减当月定投，不借钱投资。年度再平衡只调整可交易的定投品种。</div><div class="row spread"><b>备用金</b><select id="buffer">' +
-        [0, 3, 6, 12]
-          .map(
-            (v) =>
-              '<option ' +
-              (reel.g.reserve === v ? 'selected' : '') +
-              ' value="' +
-              v +
-              '">' +
-              v +
-              ' 个月</option>',
-          )
-          .join('') +
-        '</select><label><input type="checkbox" id="autoWeight" ' +
-        (reel.g.rules.rebalance ? 'checked' : '') +
-        '> 12 月再平衡</label></div><div class="grid2 amounts">' +
-        reel.markets
-          .map(
-            (m, i) =>
-              '<label>' +
-              m +
-              '<input class="monthly" type="number" min="0" max="10000000000" value="' +
-              reel.g.strategy[i] +
-              '" ' +
-              (reel.eligibility(i, true) ? 'disabled' : '') +
-              '></label>',
-          )
-          .join('') +
-        '</div><p>每月投入金额（元） · 设为 0 即可停止。</p><div class="row">' +
-        chip('保存安排', () => commit(false), true) +
-        chip('保存并立即再平衡', () => commit(true)) +
-        '</div>',
-      'piggy-bank',
-      'small',
-      funds,
-    )
-    function commit(now) {
-      let arr = reel.$$('.monthly').map((x) => (x.disabled ? 0 : +x.value))
-      if (arr.some((v) => !Number.isSafeInteger(v) || v < 0 || v > 1e10))
-        return reel.toast('请输入合理的非负整数')
-      const buffer = +reel.$('#buffer').value,
-        auto = reel.$('#autoWeight').checked
-      let applyNow = () => {
-        reel.g.strategy = arr
-        reel.g.reserve = buffer
-        reel.g.rules.rebalance = auto
-        if (now) reel.rebalance()
-        reel.update('每月定投 ' + reel.yuan(reel.sum(arr)), 'invest')
-      }
-      if (now)
-        reel.confirmIt(
-          '重新分配持仓？',
-          '按定投比例卖出超配部分，并用所得资金补齐其他持仓。',
-          applyNow,
-          strategyView,
-        )
-      else applyNow()
+          : '',
     }
   }
-  function flowView() {
-    reel.modal(
-      '最近 90 笔交易',
-      '<div class="note">累计派息与租金 ' +
-        reel.yuan(reel.g.yield || 0) +
-        '　·　累计利息支出 ' +
-        reel.yuan(reel.g.interestPaid) +
-        '</div>' +
-        (reel.g.flows
-          .map(([d, n, m, x]) => reel.item(n + ' · ' + m, d, reel.L(reel.yuan(x))))
-          .join('') || '<p>还没有交易记录。</p>'),
-      'receipt-text',
-      'small',
-      funds,
+  function portfolio(view = 'invest', index = 0, buy = true) {
+    if (!['invest', 'strategy', 'flows', 'trade'].includes(view)) return reel.panel(view)
+    const op = buy ? '买入' : '卖出'
+    const title = {
+      invest: '家庭账本',
+      strategy: '定投与再平衡',
+      flows: '最近 90 笔交易',
+      trade: op + ' · ' + reel.markets[index],
+    }[view]
+    reel.componentDialog(
+      title,
+      Investments,
+      {
+        g: reel.application.progress().g,
+        total: reel.total(),
+        markets: reel.markets.map(marketView),
+        index,
+        buy,
+        view,
+        quote: reel.application.quote,
+        onOpen: portfolio,
+        onSubmit(order, description) {
+          const run = () => {
+            const result = reel.application.dispatch({ ...order, confirmed: !!description })
+            if (!result.applied) return reel.toast(result.reason)
+            funds()
+            const text =
+              order.type === 'trade'
+                ? op + reel.markets[index] + ' ' + reel.yuan(order.amount)
+                : '每月定投 ' + reel.yuan(reel.sum(order.amounts))
+            reel.toast([text, ...result.alerts].join(' · '))
+          }
+          if (description)
+            reel.confirmIt(
+              order.type === 'trade' ? '确认这笔交易？' : '重新分配持仓？',
+              description,
+              run,
+              () => portfolio(view, index, buy),
+            )
+          else run()
+        },
+      },
+      view === 'trade' ? 'trending-up' : 'wallet',
+      view === 'invest' ? '' : 'small',
+      view === 'invest' ? null : funds,
     )
   }
+  const signedMoney = (x) => (x > 0 ? '+' : '') + reel.yuan(x)
   function luxPanel() {
     return (
       '<p>把手里的钱换成自己的时间、空间和新机会。部分房屋可出租，资产交易在「旗下资产」管理。</p><div class="grid2">' +
@@ -461,13 +308,7 @@ export default function installExchange(reel) {
     chip,
     reform,
     funds,
-    investedProfit,
-    signedMoney,
-    miniChart,
     portfolio,
-    tradeView,
-    strategyView,
-    flowView,
     luxPanel,
     groupPanel,
     deals,

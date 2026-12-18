@@ -450,7 +450,7 @@ it('核对伴侣条件、抚育间隔与收养。达到学龄后可支持志向�
 })
 
 it('2050 年 5 月传承，重载仍是第二档 32 岁，父母结局与阅历留在原处', async () => {
-  const { handover } = await import('./household')
+  const { handover } = await import('./household.mts')
   const sample = handover()
   const original = sample.backup()!
   const id = original.slots[0]!.g.willPlan.heir
@@ -491,7 +491,7 @@ it('2050 年 5 月传承，重载仍是第二档 32 岁，父母结局与阅历�
 })
 
 it('家族跨五代，每次交棒以当月为准，家长、祖辈记录与份额不串档', async () => {
-  const { endingAt } = await import('./household')
+  const { endingAt } = await import('./household.mts')
   let g: Snapshot<Life> = life({ a: 29, m: 8 })
   for (let generation = 2; generation <= 5; generation++) {
     const parents = createApplication({
@@ -535,7 +535,7 @@ it('家族跨五代，每次交棒以当月为准，家长、祖辈记录与份�
 })
 
 it('退休可交棒四分之一，离世先扣债与伴侣份额，公益款后优先用持股权益抵扣接班人现金', async () => {
-  const { handover, endingAt } = await import('./household')
+  const { handover, endingAt } = await import('./household.mts')
   const base = handover().progress().g!
   const g = {
     ...base,

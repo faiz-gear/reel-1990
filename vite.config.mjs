@@ -10,7 +10,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/core/**/*.ts'],
+      include: ['src/core/**/*.{ts,mts,js,mjs}'],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: { lines: 80, branches: 80 },
     },

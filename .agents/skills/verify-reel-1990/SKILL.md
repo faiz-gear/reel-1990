@@ -7,7 +7,7 @@ description: Verify player-facing behavior in the offline browser game 人生重
 
 ## Launch
 
-From the repo root, use Node.js 26. Run `npm ci` if dependencies are missing, then `npm run build` for the current checkout. The build writes `outputs/人生重映1990-v4.0.html`; the browser runs it directly via `file:`. No server, credentials, or external service are required. Set `CHROME_PATH` to a Chrome executable if it isn't at the macOS default used by `tests/launch.cjs`.
+From the repo root, use Node.js 26. Run `npm ci` if dependencies are missing, then `npm run build` for the current checkout. The build writes `outputs/人生重映1990-v4.0.html`; the browser runs it directly via `file:`. No server, credentials, or external service are required. Set `CHROME_PATH` to a Chrome executable if it isn't at the macOS default used by `scripts/verify.cjs`.
 
 The helper starts a fresh headless Chrome with an offline, disposable Playwright context. Do not attach to a player's browser or point it at a personal profile. The title heading 「人生重映」 and an actionable entry button indicate readiness.
 
@@ -19,7 +19,7 @@ Run `.agents/skills/verify-reel-1990/scripts/verify.cjs doctor` to check the HTM
 
 Read the [feature map](features/README.md). Run `.agents/skills/verify-reel-1990/scripts/verify.cjs saves` for the save and resume smoke, or substitute `story` or `city` for focused proof. Use `all` for a serial pass over the three mapped journeys in one context. The commands run from the repo root; `node` followed by the same script path and mode also works.
 
-Follow the map for exact user actions. Never set game state directly or inject a test hook into the HTML. For wider regression coverage use `npm test`, `npm run browser`, and `npm run long` as appropriate. Cases in `tests/` that inject state are useful regression checks, but are not proof that a player can reach that state.
+Follow the map for exact user actions. Never set game state directly or inject a test hook into the HTML. For wider regression coverage use `npm test`, `npm run browser`, and `npm run long` as appropriate. Cases in `tests/` that start from a prepared progress snapshot are useful regression checks, but are not proof that a player can reach that state.
 
 ## Evidence
 

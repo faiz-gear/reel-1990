@@ -75,6 +75,8 @@ try {
   await choosePlan()
   await button('保存计划').click()
   await p.getByText('日常安排已更新').waitFor()
+  // The toast confirms gameplay. Reload only after IndexedDB confirms the transaction.
+  await p.getByRole('status').getByText('已保存', { exact: true }).waitFor()
   await p.reload()
   await button(/继续放映.*陆桥/).click()
   await key('p')

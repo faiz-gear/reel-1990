@@ -572,3 +572,56 @@ it('退休可交棒四分之一，离世先扣债与伴侣份额，公益款后�
   })
   expect(estate.dispatch(op).progress.g).toMatchObject({ cash: 2668000, holdings: g.holdings })
 })
+
+it('原专长是医疗时，专科复现采用制造兜底，也可主动指定其他专业', () => {
+  const opening = createApplication().dispatch({
+    type: 'start',
+    hero: { name: '李夏', seed: 'summer', o: 1, f: 1, gift: 0, begin: 18, mode: 1, quest: 2 },
+  })
+  const g = { ...opening.progress.g!, focus: 6 }
+  const story = g.story!
+  expect(story.t).toBe('录取的夏天')
+  const index = story.choices.findIndex((o) => o.e.edu === 1)
+  const op = { type: 'choose', ref: story.ref, index } as const
+  const replay = createApplication({ initial: { g } })
+  expect(replay.dispatch({ ...op, field: 6 }).applied).toBe(false)
+  expect(replay.dispatch(op).progress.g).toMatchObject({ major: 4, edu: 1, grad: 21 })
+  expect(
+    createApplication({ initial: { g } }).dispatch({ ...op, field: 12 }).progress.g,
+  ).toMatchObject({ major: 12, edu: 1, grad: 21 })
+})
+
+it('小额高风险品种与动用备用金同样需要确认；技能、年代和退出月份限制同时生效', () => {
+  const base = life({ a: 28, cash: 60000 })
+  const app = createApplication({ initial: { g: base } })
+  const trade = { type: 'trade', index: 5, buy: true, amount: 200 } as const
+  expect(app.dispatch({ ...trade, confirmed: true }).reason).toContain('平行年代')
+  expect(app.dispatch({ ...trade, index: 8, confirmed: true }).reason).toContain('商贸')
+  expect(app.dispatch({ ...trade, index: 9, confirmed: true }).reason).toContain('财会')
+  const skilled = createApplication({
+    initial: { g: { ...base, mode: 1, skills: Array(14).fill(60) } },
+  })
+  for (const index of [5, 8, 9]) {
+    expect(skilled.dispatch({ ...trade, index }).reason).toContain('确认')
+    expect(skilled.dispatch({ ...trade, index, confirmed: true }).applied).toBe(true)
+  }
+  expect(skilled.dispatch({ ...trade, index: 8, buy: false }).reason).toContain('12 月')
+  expect(skilled.dispatch({ ...trade, index: 4 }).applied).toBe(true)
+  expect(skilled.dispatch({ ...trade, index: 4, buy: false }).reason).toContain('季末')
+  expect(skilled.dispatch({ ...trade, index: 0, amount: 59000 }).reason).toContain('确认')
+  expect(skilled.progress().g!.cash).toBe(59200)
+})
+
+it('年内扩张失利的支出不能因重试返还，整顿后仍须等到下一年', () => {
+  const app = createApplication({ initial: { g: life({ free: 1 }) }, random: () => 0.99 })
+  const { progress } = app.dispatch({ type: 'branch', index: 0, mode: 0 })
+  const name = progress.g!.holdings[0].name!
+  const order = { type: 'holding', index: 0, action: 'expand', name } as const
+  expect(app.dispatch(order).progress.g).toMatchObject({ cash: 93680, holdings: [{ crisis: 1 }] })
+  expect(app.dispatch(order).applied).toBe(false)
+  expect(app.dispatch({ ...order, action: 'repair' }).progress.g).toMatchObject({
+    cash: 93360,
+    holdings: [{ crisis: 0 }],
+  })
+  expect(app.dispatch(order).applied).toBe(false)
+})

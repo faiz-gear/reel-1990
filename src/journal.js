@@ -192,37 +192,15 @@ export default function installJournal(reel) {
   function prepare() {
     let s = reel.g.story
     if (!s || s.back) return
-    const useful = s.choices.find((x) => x.e.risk || x.e.cash < 0)
-    const n = reel.g.people
-      .filter(
-        (p) => !p.gone && p.at <= reel.g.a && p.id >= 2 && p.offset + reel.g.a >= 18 && !p.kid,
-      )
-      .sort((a, b) => reel.close(b) - reel.close(a))[0]
+    const n = reel.application.coach()
     const stage = (type) => {
-      s.back = true
-      s.original = reel.stamp()
-      if (type === 'consult' && n) {
-        s.coach = n.id
-        reel.remember(n, '为「' + s.t + '」出主意', 5)
-        reel.g.energy -= 10
-      }
-      reel.defer(3, { story: s, returning: true })
-      reel.g.story = null
-      reel.g.result = {
-        t: '留出三个月',
-        story: s.t,
-        b:
-          '「' +
-          s.t +
-          '」将在 ' +
-          Math.floor((reel.stamp() + 3) / 12) +
-          ' 年 ' +
-          (((reel.stamp() + 3) % 12) + 1) +
-          ' 月回来。你可以先筹钱、练习或调整计划。',
-        fx: [],
-      }
-      reel.log(s.t, '申请了三个月准备时间。')
-      reel.paint(reel.application.settle())
+      const result = reel.application.dispatch({
+        type: 'prepare',
+        ref: s.ref,
+        consult: type === 'consult',
+      })
+      if (!result.applied) return reel.toast(result.reason)
+      reel.paint(result.alerts)
     }
     reel.modal(
       '给自己一点时间',
@@ -232,16 +210,11 @@ export default function installJournal(reel) {
           '三个月后重新考虑',
           reel.chip('暂缓决定', () => stage('wait'), true),
         ) +
-        (n && useful?.e.risk
+        (n
           ? reel.item(
               '请教' + n.name,
               '10 精力 · 朋友的建议会提高这次的把握',
-              reel.chip(
-                '约个时间',
-                () => stage('consult'),
-                false,
-                reel.g.energy < 10 || reel.close(n) < 28,
-              ),
+              reel.chip('约个时间', () => stage('consult'), false, !n.available),
             )
           : '') +
         (reel.g.a >= 18

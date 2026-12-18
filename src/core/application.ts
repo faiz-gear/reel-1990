@@ -6,7 +6,7 @@ import { accountView, assetAction, type AssetOperation } from './accounts.ts'
 import { careerView, careerAction, type CareerOperation } from './career.ts'
 import { createExploration, type ActivityOperation } from './activities.ts'
 import { simulation } from './session.ts'
-import { manageMonth, type MonthOperation } from './months.ts'
+import { adviser, manageMonth, type MonthOperation } from './months.ts'
 import type { Hero, Plot, Progress, Simulation, Snapshot } from './model'
 
 import {
@@ -60,6 +60,7 @@ export function createApplication(options: Options = {}) {
     quote: previewOrder,
     scene,
     practiceMenu,
+    coach,
   } = attachApplication(engine, options)
   return {
     dispatch,
@@ -74,6 +75,7 @@ export function createApplication(options: Options = {}) {
     quote: previewOrder,
     scene,
     practiceMenu,
+    coach,
   }
 }
 
@@ -222,6 +224,7 @@ export function attachApplication(engine: Simulation, options: Options) {
     accounts: () => accountView(engine),
     career: () => careerView(engine),
     quote: (order: Order) => quote(engine, order),
+    coach: () => adviser(engine),
     ...saves,
     settle,
     scene: () => freeze(exploration.scene()),

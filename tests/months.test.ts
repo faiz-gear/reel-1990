@@ -394,3 +394,76 @@ it('自定义人生安排可手动归档，自动快进仅在明确选择回顾�
     rules: { plan: true, care: true, autoRead: true },
   })
 })
+
+it('先作准备只预约一次，拒绝过期决定，三个月后能从恢复的待办继续', () => {
+  const story = {
+    ref: 'hold',
+    t: '一张旧车票',
+    b: '准备回乡',
+    node: 138,
+    choices: [
+      { l: '回乡', desc: '经验', e: { risk: 1 } },
+      { l: '等一等', desc: '停留', e: {} },
+    ],
+  }
+  const start = fixture('prepare', { story, a: 26, m: 2 })
+  const app = createApplication({ initial: start })
+  const wait = { type: 'prepare', ref: 'hold' } as const
+  const queued = app.dispatch(wait)
+  expect(queued.applied).toBe(true)
+  expect(queued.progress.g).toMatchObject({
+    a: 26,
+    m: 2,
+    story: null,
+    agenda: [{ at: 24197, returning: true, story: { back: true } }],
+  })
+  expect(app.dispatch(wait)).toMatchObject({ applied: false, progress: queued.progress })
+  expect(app.dispatch({ type: 'choose', ref: 'hold', index: 0 }).applied).toBe(false)
+  const restored = createApplication({ initial: queued.progress })
+  expect(restored.dispatch({ type: 'advance', months: 3 }).progress.g).toMatchObject({
+    a: 26,
+    m: 5,
+    story: { t: story.t, back: true },
+  })
+  expect(restored.dispatch(wait).applied).toBe(false)
+})
+
+it('请教最亲近的成年朋友需 10 精力，准备中的建议随备份恢复', () => {
+  const story = {
+    ref: 'consult',
+    t: '一张旧车票',
+    b: '准备回乡',
+    node: 138,
+    choices: [
+      { l: '回乡', desc: '经验', e: { risk: 1 } },
+      { l: '等一等', desc: '停留', e: {} },
+    ],
+  }
+  const initial = fixture('prepare', { story, a: 26, m: 2 })
+  const g = {
+    ...initial.g,
+    people: initial.g.people.map((x) =>
+      x.id === 2 ? { ...x, trust: 100, bond: 100, respect: 100 } : x,
+    ),
+  }
+  const act = { type: 'prepare', ref: 'consult', consult: true } as const
+  const tired = createApplication({ initial: { g: { ...g, energy: 9 } } })
+  expect(tired.dispatch(act)).toMatchObject({
+    applied: false,
+    reason: expect.stringContaining('精力'),
+    progress: tired.progress(),
+  })
+  const app = createApplication({ initial: { g } })
+  expect(app.dispatch(act).progress.g).toMatchObject({
+    energy: 90,
+    story: null,
+    agenda: [{ story: { coach: 2 } }],
+  })
+  const restored = createApplication()
+  const preview = restored.dispatch({ type: 'previewImport', json: JSON.stringify(app.backup()) })
+  expect(preview.applied).toBe(true)
+  expect(restored.dispatch({ type: 'import', token: preview.preview!.token }).applied).toBe(true)
+  expect(restored.dispatch({ type: 'advance', months: 3 }).progress.g!.story?.b).toContain(
+    '沈夏帮你理清了思路',
+  )
+})

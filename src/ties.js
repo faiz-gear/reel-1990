@@ -548,6 +548,20 @@ export default function installTies(reel) {
       reel.g.fans += reel.R(1500 + 10000 * reel.rnd('fans' + reel.stamp()))
     if (a === 'partnerDebt') p.loan = 0
   }
+  function settleDeadlines() {
+    const current = reel.stamp()
+    if (!reel.g.agenda.some((q) => q.at <= current)) return
+    const due = []
+    for (const q of reel.g.agenda) {
+      if (q.at > current || !['promise', 'network', 'home', 'repay'].includes(q.type)) {
+        due.push(q)
+        continue
+      }
+      const story = followSocial(q)
+      if (story) due.push({ at: q.at, story })
+    }
+    reel.g.agenda = due
+  }
   function followSocial(q) {
     const p = reel.g.people[q.id],
       n = p?.name,
@@ -665,6 +679,7 @@ export default function installTies(reel) {
     separate,
     engage,
     applyAct,
+    settleDeadlines,
     followSocial,
   })
 }

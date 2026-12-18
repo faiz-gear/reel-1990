@@ -261,7 +261,8 @@ export default function installLife(reel) {
     }
     if (!s.back) s.jobAtIssue = reel.g.job
     s.core = !!core
-    s.ref ??= stamp() + ' ' + s.t
+    const key = s.node ? 'node-' + s.node : s.t
+    s.ref ??= stamp() + ' ' + key
     if (!s.choices.some((c) => !blocked(c)))
       s.choices.push(
         reel.C(
@@ -273,8 +274,8 @@ export default function installLife(reel) {
       )
     reel.g.story = s
     if (!s.back) {
-      reel.g.past.push(s.t)
-      if (s.t !== initialTitle) reel.g.past.push(initialTitle)
+      reel.g.past.push(key)
+      if (!s.node && s.t !== initialTitle) reel.g.past.push(initialTitle)
     }
     return true
   }
@@ -287,15 +288,18 @@ export default function installLife(reel) {
   function defer(months, data) {
     reel.g.agenda.push({ at: stamp() + months, ...data })
   }
-  function drawLife() {
+  function drawDue() {
     if (reel.g.story || reel.g.done) return
-    reel.g.agenda.sort((a, b) => a.at - b.at)
-    const k = reel.g.agenda.findIndex((x) => x.at <= stamp())
-    if (k >= 0) {
-      let q = reel.g.agenda.splice(k, 1)[0]
+    const queue = reel.g.agenda.sort((a, b) => a.at - b.at)
+    while (queue.length && queue[0].at <= stamp()) {
+      const q = queue.shift()
       const s = q.story || (q.node ? reel.followNode(q) : reel.followSocial(q))
       if (s && issue(s, true)) return
     }
+  }
+  function drawLife() {
+    drawDue()
+    if (reel.g.story || reel.g.done) return
     if (reel.g.m === 0 || reel.g.season.includes(reel.g.m)) {
       let s = reel.selectNode()
       if (s) issue(s, !!s.major)
@@ -303,6 +307,8 @@ export default function installLife(reel) {
   }
   function tickWorld() {
     if (reel.g.done) return
+    // Due mail and repayments settle even when a January episode or incident needs a decision.
+    reel.settleDeadlines()
     reel.processMail()
     if (!reel.g.m) {
       if (reel.mortality()) return
@@ -310,6 +316,7 @@ export default function installLife(reel) {
     }
     if (!reel.g.story && reel.incident()) return
     if (reel.g.m) drawLife()
+    else drawDue()
   }
   function odds(tag, e, s) {
     const p = reel.g.people[e.who],
@@ -539,6 +546,7 @@ export default function installLife(reel) {
     issue,
     blocked,
     defer,
+    drawDue,
     drawLife,
     tickWorld,
     odds,

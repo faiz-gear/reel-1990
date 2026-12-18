@@ -165,7 +165,13 @@ it('拒绝非法姓名和不存在的出身或档位', () => {
 })
 
 it('开局能从人生片库带入旧相识，输入的角色资料保持不变', () => {
-  const past = { name: '王晓', f: 0, seed: 'past', mainTrade: 5 }
+  const previous = createApplication()
+  const opened = previous.dispatch({ type: 'start', hero })
+  const end = createApplication({
+    initial: { g: { ...opened.progress.g!, story: null, a: 114, m: 11 } },
+  })
+  const { progress: final } = end.dispatch({ type: 'advance', months: 1 })
+  const past = { ...final.meta.runs[0], name: '王晓', f: 0, seed: 'past', mainTrade: 5 }
   const app = createApplication({
     initial: { meta: { xp: 4, runs: [past], seen: [], forks: [], unlock: [] } },
   })

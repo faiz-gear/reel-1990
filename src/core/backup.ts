@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isNode, isFollowLink } from './content.ts'
 import type { Backup } from './saves'
 
 // The same wire format crosses both trust boundaries. Keep rich optional data,
@@ -229,7 +230,7 @@ const choice = obj({
   reply: text.optional(),
   need: text.optional(),
 })
-const node = range(296, 1)
+const node = integer.refine(isNode)
 const story = obj({
   key: label.optional(),
   t: label,
@@ -258,8 +259,8 @@ const agenda = z.union([
     prev: text,
     failed: flag,
     selected: range(4),
-    origin: label,
-  }),
+    origin: node,
+  }).refine(({ origin, node }) => isFollowLink(origin, node)),
   obj({
     at: funds,
     type: z.enum(['album', 'return', 'shop', 'partner', 'promise', 'network', 'home', 'repay']),

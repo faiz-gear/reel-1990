@@ -130,6 +130,7 @@ export default function installDestiny(reel) {
       base: price,
       loss: h,
       waiting: true,
+      insured: !!reel.g.insurance,
     }
     reel.add('hp', -h)
     if (i === 13 && reel.g.a >= 18)
@@ -184,7 +185,7 @@ export default function installDestiny(reel) {
     if (e.action === 'medKin') d.months += 3
     d.fee = reel.g.a >= 18 ? reel.R(d.base * 0.04) : 0
     let cost = e.bill || 0
-    if (reel.g.insurance) reel.g.claims += reel.R(cost * 3)
+    if (d.insured) reel.g.claims += reel.R(cost * 3)
     reel.g.debt += Math.max(0, cost - reel.g.cash)
     reel.g.cash = Math.max(0, reel.g.cash - cost)
     r.text =
@@ -195,7 +196,7 @@ export default function installDestiny(reel) {
       ' 本次支出 ' +
       reel.yuan(cost) +
       '。'
-    r.why.push(reel.g.insurance ? '已使用商业保险' : '适用基础保障', '后续每月 ' + reel.yuan(d.fee))
+    r.why.push(d.insured ? '已使用商业保险' : '适用基础保障', '后续每月 ' + reel.yuan(d.fee))
   }
   function careMonth() {
     const d = reel.g.condition

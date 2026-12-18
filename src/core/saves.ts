@@ -207,7 +207,7 @@ export function createSaves(engine: Progress, { storage, onStatus, now = Date.no
     while (
       id === previous ||
       slots.some((x) => x?.g.runid === id) ||
-      engine.meta.runs.some((x) => 'id' in x && x.id === id)
+      engine.meta.runs.some((x) => x.id === id)
     )
       id = prefix + '-' + suffix++
     return id

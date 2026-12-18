@@ -236,3 +236,69 @@ it('拒绝未知版本、非法数值、损坏的岔路和失效的人物或剧�
   expect(bad.status()).toBe('unreadable')
   expect(bad.backup()).toBeNull()
 })
+
+it('片尾事务中止后，原档与片库仍完整，重试仅保存一次结局和 4 点阅历', async () => {
+  const port = storage()
+  const write = port.write
+  const app = createApplication({ storage: port, now: () => 42 })
+  await app.ready
+  const opened = app.dispatch({ type: 'start', hero, slot: 2 })
+  app.dispatch({ type: 'choose', ref: opened.progress.g!.story!.ref, index: 0 })
+  await app.idle()
+  const before = app.backup()
+  port.write = async () => {
+    throw Error('事务中止')
+  }
+  const result = app.dispatch({ type: 'advance', months: 1200 })
+  await app.idle()
+  expect(result.applied).toBe(true)
+  expect(app.status()).toBe('unsaved')
+  const latest = app.backup()!
+  expect(latest.slots[1]?.g).toMatchObject({
+    name: '李夏',
+    done: true,
+    a: 1,
+    m: 0,
+    ending: { earned: 4, results: ['未展开的纸飞机', '走完这一程'] },
+  })
+  expect(latest.meta.xp).toBe(4)
+  expect(latest.meta.runs).toHaveLength(1)
+  expect(latest.meta.runs[0]).toEqual(latest.slots[1]?.g.ending)
+  const cold = createApplication({ storage: port })
+  await cold.ready
+  expect(cold.backup()).toEqual(before)
+  port.write = write
+  app.dispatch({ type: 'retry' })
+  await app.idle()
+  expect(app.dispatch({ type: 'retry' }).applied).toBe(false)
+  const restored = createApplication({ storage: port })
+  await restored.ready
+  expect(restored.backup()).toEqual(latest)
+  expect(restored.dispatch({ type: 'advance', months: 1 }).applied).toBe(false)
+  expect(restored.progress().meta.xp).toBe(4)
+})
+
+it('剧情后续必须指向其前置剧情配置的节点', () => {
+  const app = createApplication()
+  const opened = app.dispatch({ type: 'start', hero })
+  const follow = {
+    node: 153,
+    origin: 152,
+    at: 24226,
+    pid: 2,
+    prev: '拍一组领养照',
+    failed: false,
+    selected: 1,
+  }
+  const attempt = (origin: number) => {
+    const source = createApplication({
+      initial: {
+        ...opened.progress,
+        g: { ...opened.progress.g!, agenda: [{ ...follow, origin }] },
+      },
+    })
+    return app.dispatch({ type: 'previewImport', json: JSON.stringify(source.backup()) })
+  }
+  expect(attempt(152).applied).toBe(true)
+  expect(attempt(155).applied).toBe(false)
+})

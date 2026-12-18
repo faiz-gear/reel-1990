@@ -188,3 +188,22 @@ it('开局能从人生片库带入旧相识，输入的角色资料保持不变'
   )
   expect(hero).not.toHaveProperty('echo')
 })
+
+it('精简结果保留可选剧情、资源与净资产，下一次操作不改写上次结果', () => {
+  const app = createApplication()
+  const first = app.dispatch({ type: 'start', hero }, 'summary')
+  expect(first.progress).toMatchObject({
+    age: 0,
+    month: 0,
+    cash: 0,
+    debt: 0,
+    total: 0,
+    story: { title: '蒲扇摇啊摇', options: expect.arrayContaining([0]) },
+  })
+  expect(Object.isFrozen(first.progress!.story!.options)).toBe(true)
+  const decision = { type: 'choose', ref: first.progress!.story!.ref, index: 0 } as const
+  expect(app.dispatch(decision, 'summary').progress?.story).toBeNull()
+  expect(app.dispatch(decision, 'summary').reason).toBe('这次选择已经处理')
+  expect(app.progress().g!.result!.t).toBe('伸手去碰兔耳朵')
+  expect(first.progress!.story!.title).toBe('蒲扇摇啊摇')
+})

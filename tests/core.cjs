@@ -1,5 +1,5 @@
 // Transitional direct rule checks for the 3.0 baseline.
-const { simulation } = require('../src/simulation.js')
+const { simulation } = require('../src/core/session.ts')
 module.exports = (run) =>
   run(
     simulation({

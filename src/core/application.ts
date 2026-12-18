@@ -1,10 +1,11 @@
+import { summary } from './summary.ts'
 import { familyView, familyAction, type FamilyOperation } from './household.ts'
 import { manageBusiness, type BusinessOperation } from './business.ts'
 import { quote, type Order } from './trade.ts'
 import { accountView, assetAction, type AssetOperation } from './accounts.ts'
 import { careerView, careerAction, type CareerOperation } from './career.ts'
 import { createExploration, type ActivityOperation } from './activities.ts'
-import { simulation } from '../simulation.js'
+import { simulation } from './session.ts'
 import { manageMonth, type MonthOperation } from './months.ts'
 import type { Hero, Plot, Progress, Simulation, Snapshot } from './model'
 
@@ -41,7 +42,7 @@ export function createApplication(options: Options = {}) {
     forks: [],
     slot: 1,
     meta: { xp: 0, runs: [], seen: [], forks: [], unlock: [] },
-    ...structuredClone(options.initial),
+    ...(structuredClone(options.initial) as Partial<Progress>),
     now: options.now ?? Date.now,
     random: options.random ?? Math.random,
   })
@@ -191,7 +192,7 @@ export function attachApplication(engine: Simulation, options: Options) {
     return alerts
   }
 
-  function dispatch(operation: Operation) {
+  function apply(operation: Operation) {
     const storage = isSaveOperation(operation)
     const reason = storage ? saves.handle(operation) : (saves.blocked() ?? execute(operation))
     const alerts =
@@ -199,11 +200,20 @@ export function attachApplication(engine: Simulation, options: Options) {
     return {
       applied: !reason,
       reason,
-      progress: progress(),
       saveStatus: saves.status(),
       alerts,
       preview: saves.preview(),
     }
+  }
+  type Outcome = ReturnType<typeof apply>
+  function dispatch(
+    operation: Operation,
+    projection: 'summary',
+  ): Outcome & { progress: ReturnType<typeof summary> }
+  function dispatch(operation: Operation): Outcome & { progress: ReturnType<typeof progress> }
+  function dispatch(operation: Operation, projection?: 'summary') {
+    const result = apply(operation)
+    return { ...result, progress: projection === 'summary' ? summary(engine) : progress() }
   }
   return {
     dispatch,

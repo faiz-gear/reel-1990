@@ -526,6 +526,7 @@ export interface Simulation extends Progress, Employment, Accounts {
   start(hero: Hero): void
   close(p: Person): number
   industry(i: number): string
+  randomPal(): Person | undefined
   place(view?: string): string
   remember(p: Person, text: string, level?: number): void
   add(stat: Stat, amount: number): void

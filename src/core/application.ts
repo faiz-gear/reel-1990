@@ -1,6 +1,7 @@
 import { quote, type Order } from './trade.ts'
 import { assetAction, type AssetOperation } from './accounts.ts'
 import { careerView, careerAction, type CareerOperation } from './career.ts'
+import { createExploration, type ActivityOperation } from './activities.ts'
 import { simulation } from '../simulation.js'
 import { manageMonth, type MonthOperation } from './months.ts'
 import type { Hero, Plot, Progress, Simulation, Snapshot } from './model'
@@ -21,6 +22,7 @@ export interface Options extends SaveOptions {
 
 export type Operation = SaveOperation | Gameplay
 type Gameplay =
+  | ActivityOperation
   | { type: 'start'; hero: Hero; slot?: number; overwrite?: boolean }
   | AssetOperation
   | CareerOperation
@@ -43,19 +45,33 @@ export function createApplication(options: Options = {}) {
   const {
     dispatch,
     progress,
-    career,
-    quote: previewOrder,
     status,
     idle,
     ready,
     backup,
+    career,
+    quote: previewOrder,
+    scene,
+    practiceMenu,
   } = attachApplication(engine, options)
-  return { dispatch, progress, career, quote: previewOrder, status, idle, ready, backup }
+  return {
+    dispatch,
+    progress,
+    status,
+    idle,
+    ready,
+    backup,
+    career,
+    quote: previewOrder,
+    scene,
+    practiceMenu,
+  }
 }
 
 // Existing panels share this session during migration. Only a confirmed action commits.
 export function attachApplication(engine: Simulation, options: Options) {
   const saves = createSaves(engine, options)
+  const exploration = createExploration(engine)
 
   function progress() {
     const { g, forks, slot, meta } = engine
@@ -63,6 +79,13 @@ export function attachApplication(engine: Simulation, options: Options) {
   }
 
   function execute(operation: Gameplay) {
+    if (
+      operation.type === 'practice' ||
+      operation.type === 'finishGame' ||
+      operation.type === 'visit' ||
+      operation.type === 'beachTrip'
+    )
+      return exploration.perform(operation)
     if (operation.type === 'start') {
       const { hero, slot = 1 } = operation
       if (!/^[\u3400-\u9fffA-Za-z0-9·]{1,8}$/.test(hero.name))
@@ -121,6 +144,7 @@ export function attachApplication(engine: Simulation, options: Options) {
   }
 
   function settle(advanced = false) {
+    exploration.invalidate()
     // next handles deadlines per month and checks wishes before recording growth.
     if (!advanced) {
       engine.processMail()
@@ -136,7 +160,8 @@ export function attachApplication(engine: Simulation, options: Options) {
   function dispatch(operation: Operation) {
     const storage = isSaveOperation(operation)
     const reason = storage ? saves.handle(operation) : (saves.blocked() ?? execute(operation))
-    const alerts = reason || storage ? [] : settle(operation.type === 'advance')
+    const alerts =
+      reason || storage || operation.type === 'visit' ? [] : settle(operation.type === 'advance')
     return {
       applied: !reason,
       reason,
@@ -153,5 +178,7 @@ export function attachApplication(engine: Simulation, options: Options) {
     quote: (order: Order) => quote(engine, order),
     ...saves,
     settle,
+    scene: () => freeze(exploration.scene()),
+    practiceMenu: (id: string) => freeze(exploration.practiceMenu(id)),
   }
 }

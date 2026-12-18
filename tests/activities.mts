@@ -175,7 +175,9 @@ for (const backend of ['WebGL', 'Canvas 2D']) {
     await visit('街巷')
     await pin('拍画片')
     await key('Escape')
+    await key('1')
     assert.deepEqual(await download('escaped'), young)
+    checks.push('退出拍画片后紧接的数字键不会替主剧情作决定')
     await pin('拍画片')
     await shot('flick')
     await page.waitForFunction(() => {

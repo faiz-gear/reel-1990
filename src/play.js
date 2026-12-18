@@ -355,7 +355,7 @@ export default function installPlay(reel) {
     if (game) return openGame(game)
     return reel.practice(f)
   }
-  let finishedAt = -Infinity
+  let boardClosedAt = -Infinity
   function openGame(game) {
     if (reel.g.energy < 20) return reel.toast('挑战需要 20 精力，明年恢复')
     const { ref } = reel.application.scene()
@@ -380,7 +380,9 @@ export default function installPlay(reel) {
           if (!result.applied) return reel.toast(result.reason)
           paint(result.alerts)
           reel.recentChanges(prior)
-          finishedAt = performance.now()
+        },
+        onVnodeUnmounted() {
+          boardClosedAt = performance.now()
         },
       },
       icon,
@@ -439,7 +441,7 @@ export default function installPlay(reel) {
     if (reel.screenMode !== 'game' || e.repeat) return
     // A second stroke can land on the story immediately after a board disappears.
     if (
-      performance.now() - finishedAt < 300 &&
+      performance.now() - boardClosedAt < 300 &&
       (space || e.key === 'Enter' || /^[1-9]$/.test(e.key))
     ) {
       e.preventDefault()

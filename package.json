@@ -11,7 +11,7 @@
     "venues": "node rig/split.cjs",
     "atlas": "node atlas.js",
     "dev": "vite",
-    "content": "node src/core/content.ts && vitest run tests/application.test.ts tests/enterprise.test.ts tests/sweep.test.ts",
+    "content": "node src/core/content.ts && vitest run tests/months.test.ts tests/enterprise.test.ts tests/sweep.test.ts",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint src tests/*.test.ts tests/*.mts",
     "format": "prettier --check src tests/*.test.ts tests/*.mts *.mjs",

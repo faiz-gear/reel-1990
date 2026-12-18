@@ -2,6 +2,13 @@ import assert from 'node:assert/strict'
 import type { Page } from 'playwright-core'
 
 // Read only the hints a player sees. Drive the same keys as a desktop player.
+export async function releaseThenPress(page: Page, key: string, digit: string) {
+  await page.keyboard.down(key)
+  // Hold through the old 300 ms guard, then queue both strokes without a render round trip.
+  await page.waitForTimeout(400)
+  await Promise.all([page.keyboard.up(key), page.keyboard.press(digit)])
+}
+
 export async function remember(page: Page) {
   const labels = ['圆', '三角', '加号', '方块']
   const sequence = await page.locator('.sheet .tag').allTextContents()
@@ -9,8 +16,10 @@ export async function remember(page: Page) {
   await page.keyboard.press('Enter')
   await page.locator('.gameKey').first().waitFor()
   const keys = sequence.map((symbol) => String(labels.indexOf(symbol) + 1))
+  const last = keys.pop()!
   for (const k of keys) await page.keyboard.press(k)
-  await page.keyboard.press(keys.at(-1)!)
+  // All three story options can be selected. A fourth symbol has no fourth story option.
+  await releaseThenPress(page, last, last === '4' ? '1' : last)
 }
 
 export async function change(page: Page) {

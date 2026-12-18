@@ -97,18 +97,26 @@ it('命运人生同条件逐步复现，自由人生重选时重新抽取', () =
   expect(play(1)[1].g!.result?.fx).not.toEqual(first[1].g!.result?.fx)
 })
 
-it('提交失败时保留最新手记和未保存状态，重复提交不会写档或再次发放心愿奖励', () => {
+it('提交失败时保留最新手记和未保存状态，重复提交不会写档或再次发放心愿奖励', async () => {
   const saves: number[] = []
   const app = createApplication({
-    save(progress) {
-      saves.push(progress.g!.cash)
-      return false
+    storage: {
+      async read() {
+        return null
+      },
+      async write(data) {
+        saves.push(data.slots[0]!.g.cash)
+        throw Error('写入中止')
+      },
     },
   })
+  await app.ready
   const { progress: initial } = app.dispatch({ type: 'start', hero })
   const choice = { type: 'choose', ref: initial.g!.story!.ref, index: 0 } as const
   const result = app.dispatch(choice)
-  expect(result).toMatchObject({ applied: true, saveStatus: 'unsaved' })
+  expect(result.applied).toBe(true)
+  await app.idle()
+  expect(app.status()).toBe('unsaved')
   expect(app.dispatch(choice)).toMatchObject({
     applied: false,
     saveStatus: 'unsaved',
@@ -117,21 +125,27 @@ it('提交失败时保留最新手记和未保存状态，重复提交不会写�
   expect(saves).toEqual([0, 0])
 })
 
-it('查看进度不发奖或归档来信，确认剧情时只提交一次完整结算', () => {
+it('查看进度不发奖或归档来信，确认剧情时只提交一次完整结算', async () => {
   const { progress } = createApplication().dispatch({ type: 'start', hero })
   const received: number[] = []
   const app = createApplication({
     initial: { ...progress, g: { ...progress.g!, flags: { profit: true }, letters: ['好消息'] } },
-    save({ g }) {
-      received.push(g!.cash)
-      return true
+    storage: {
+      async read() {
+        return null
+      },
+      async write(data) {
+        received.push(data.slots[0]!.g.cash)
+      },
     },
   })
+  await app.ready
   const before = app.progress()
   expect(before.g).toMatchObject({ cash: 0, letters: ['好消息'] })
   const choice = { type: 'choose', index: 0, ref: before.g!.story!.ref } as const
   const result = app.dispatch(choice)
-  expect(result.saveStatus).toBe('saved')
+  await app.idle()
+  expect(app.status()).toBe('saved')
   expect(result.progress.g).toMatchObject({ cash: 200, questDone: true, letters: [] })
   app.dispatch(choice)
   expect(received).toEqual([200])

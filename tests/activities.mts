@@ -1,4 +1,4 @@
-import { remember, change, pairs, wire, steam, transfer } from './solve.mts'
+import { releaseThenPress, remember, change, pairs, wire, steam, transfer } from './solve.mts'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -131,6 +131,7 @@ for (const backend of ['WebGL', 'Canvas 2D']) {
     await page.close()
     await start(15)
     const teen = await download('teen')
+    assert.equal(teen.story?.t, '分流的路口')
     await visit('校园')
     await pin('黑板挑战')
     await shot('memory')
@@ -138,6 +139,7 @@ for (const backend of ['WebGL', 'Canvas 2D']) {
     const memory = await download('memory')
     assert.deepEqual(memory.story, teen.story)
     assert.equal(memory.energy, 80)
+    assert.equal(memory.log.length, teen.log.length + 1)
     assert.match(memory.log.at(-1)!.b, /全对/)
     await visit('小馆')
     await pin('柜台找零')
@@ -169,13 +171,21 @@ for (const backend of ['WebGL', 'Canvas 2D']) {
     assert.equal(circuit.log.length, teen.log.length + 4)
     checks.push('蒸笼拼单、机房接线与鼠标选择后按回车')
     checks.push('黑板挑战、柜台找零与快速重复的数字键')
+    // After the release guard expires, an intentional story choice must still work.
+    await page.waitForTimeout(400)
+    await key('1')
+    const chosen = await download('chosen')
+    assert.equal(chosen.story, null)
+    assert.equal(chosen.log.length, circuit.log.length + 1)
+    assert.equal(chosen.log.at(-1)!.t, '分流的路口')
+    assert.match(chosen.log.at(-1)!.b, /去普通高中/)
+    checks.push('松开按键后稍等再按数字，能正常选择剧情一次')
     await page.close()
     await start(6)
     const young = await download('young')
     await visit('街巷')
     await pin('拍画片')
-    await key('Escape')
-    await key('1')
+    await releaseThenPress(page, 'Escape', '1')
     assert.deepEqual(await download('escaped'), young)
     checks.push('退出拍画片后紧接的数字键不会替主剧情作决定')
     await pin('拍画片')

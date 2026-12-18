@@ -355,7 +355,17 @@ export default function installPlay(reel) {
     if (game) return openGame(game)
     return reel.practice(f)
   }
+  let boardOpen = false
+  let boardKey = ''
   let boardClosedAt = -Infinity
+  function releaseBoardKey() {
+    if (boardKey && !boardOpen) boardClosedAt = performance.now()
+    boardKey = ''
+  }
+  document.addEventListener('keyup', (e) => {
+    if (e.code === boardKey) releaseBoardKey()
+  })
+  window.addEventListener('blur', releaseBoardKey)
   function openGame(game) {
     if (reel.g.energy < 20) return reel.toast('挑战需要 20 精力，明年恢复')
     const { ref } = reel.application.scene()
@@ -381,7 +391,11 @@ export default function installPlay(reel) {
           paint(result.alerts)
           reel.recentChanges(prior)
         },
+        onVnodeMounted() {
+          boardOpen = true
+        },
         onVnodeUnmounted() {
+          boardOpen = false
           boardClosedAt = performance.now()
         },
       },
@@ -407,6 +421,8 @@ export default function installPlay(reel) {
       if (/^[1-9]$/.test(e.key)) reel.toast('请松开按键后再选择')
       return
     }
+    const action = space || e.key === 'Enter' || /^[1-9]$/.test(e.key)
+    if (boardOpen && (action || e.key === 'Escape')) boardKey = e.code
     if (e.key === 'Escape' && reel.page) return reel.closePanel()
     if (e.key === 'Escape' && reel.screenMode === 'game') return systemMenu()
     if (reel.page) {
@@ -439,11 +455,9 @@ export default function installPlay(reel) {
       return
     }
     if (reel.screenMode !== 'game' || e.repeat) return
-    // A second stroke can land on the story immediately after a board disappears.
-    if (
-      performance.now() - boardClosedAt < 300 &&
-      (space || e.key === 'Enter' || /^[1-9]$/.test(e.key))
-    ) {
+    // The board can disappear on keydown. Protect the story through release and the next tap,
+    // even if a slow frame delays delivery of that tap.
+    if (action && (boardKey || e.timeStamp - boardClosedAt < 300)) {
       e.preventDefault()
       return
     }

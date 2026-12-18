@@ -115,7 +115,7 @@ export default function installStudio(reel) {
   function focusScene() {
     let root = reel.$('#root')
     root.classList.toggle('focusMode')
-    reel.resetPan()
+    reel.stage.resetPan()
   }
   function timeCue(s) {
     if (!s)
@@ -181,7 +181,7 @@ export default function installStudio(reel) {
       '%">' +
       reel.B(
         reel.I(i, 18) + '<span>' + t + '</span>',
-        () => reel.go(x / 100, y / 100, () => reel.interact(f)),
+        () => reel.stage.go(x / 100, y / 100, () => reel.interact(f)),
         'hot',
         false,
         t,
@@ -535,7 +535,7 @@ export default function installStudio(reel) {
     if (reel.page || reel.screenMode !== 'game') return
     if (e.target.closest('#land') && !e.target.closest('button')) {
       folded = true
-      if (reel.zoom <= 1) lensOpen = false
+      if (reel.stage.zoom <= 1) lensOpen = false
       showStage()
     }
     if (e.target.closest('.marker button')) {
@@ -635,8 +635,7 @@ export default function installStudio(reel) {
   }
   function recentChanges(before) {
     if (!before || reel.screenMode !== 'game' || !prefs.motion) return
-    let hero = reel.actors[0]
-    if (hero && !reel.g.story) hero.wave = performance.now() + 1000
+    if (!reel.g.story) reel.stage.wave()
     const marks = reel.$$('.metric')
     ;['energy', 'hp', 'joy', 'cash'].forEach((k, i) => {
       let change = reel.R(reel.g[k]) - before[i]
@@ -804,7 +803,7 @@ export default function installStudio(reel) {
     )
   }
   function drizzle(k, w) {
-    if (!prefs.motion || !reel.outdoors.includes(k) || w !== 'cloud-rain') return ''
+    if (!prefs.motion || !reel.stage.outdoors.includes(k) || w !== 'cloud-rain') return ''
     return (
       '<div class="drizzle">' +
       Array.from(

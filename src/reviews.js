@@ -206,7 +206,7 @@ export default function installReviews(reel) {
         !reel.prefs.auto ||
         document.hidden ||
         !reel.saveOk ||
-        reel.moveDone
+        reel.stage.moving
       )
         return cancelAuto()
       const remaining = Math.ceil((until - performance.now()) / 1000)

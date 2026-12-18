@@ -395,9 +395,9 @@ export default function installEngine(reel) {
     reel.setupYear()
     reel.g.periodStart = reel.growthSnapshot()
   }
-  function place() {
-    if (reel.g.view === 'home' && reel.g.flags.villa) return 'villa'
-    if (reel.g.view === 'office' && !reel.g.biz && !reel.g.retired && reel.g.job >= 0)
+  function place(view = reel.g.view) {
+    if (view === 'home' && reel.g.flags.villa) return 'villa'
+    if (view === 'office' && !reel.g.biz && !reel.g.retired && reel.g.job >= 0)
       return (
         {
           0: 'school',
@@ -412,25 +412,25 @@ export default function installEngine(reel) {
           13: 'studio',
         }[reel.g.job] || (reel.g.track === 0 ? 'lab' : 'office')
       )
-    if (reel.g.view === 'birth') return origin()[8]
-    if (reel.g.view === 'school' && enrolled()) return 'dorm'
+    if (view === 'birth') return origin()[8]
+    if (view === 'school' && enrolled()) return 'dorm'
     if (
-      reel.g.view === 'street' &&
+      view === 'street' &&
       reel.g.a < 18 &&
       reel.g.city === homeTown() &&
       (reel.g.o === 0 || reel.g.o === 1)
     )
       return reel.g.o === 0 ? 'yard' : 'farm'
-    if (reel.g.view === 'shop') return 'shop'
-    if (reel.g.view === 'office' && reel.g.biz && [0, 5].includes(reel.g.biz.kind)) return 'shop'
-    if (reel.g.view === 'office' && reel.g.biz && reel.g.biz.kind === 8) return 'farm'
-    return reel.g.view === 'home'
+    if (view === 'shop') return 'shop'
+    if (view === 'office' && reel.g.biz && [0, 5].includes(reel.g.biz.kind)) return 'shop'
+    if (view === 'office' && reel.g.biz && reel.g.biz.kind === 8) return 'farm'
+    return view === 'home'
       ? reel.g.items.includes(6) || reel.g.house || (reel.g.a >= 25 && reel.g.cash > 160000)
         ? 'modern'
         : 'home'
-      : reel.g.view === 'street' && reel.g.a >= 20
+      : view === 'street' && reel.g.a >= 20
         ? 'city'
-        : reel.g.view
+        : view
   }
   function growPeople() {
     for (let p of reel.g.people) {

@@ -101,14 +101,14 @@ export default function installUi(reel) {
     $('#toast').className = ''
     $('main').inert = false
     screenMode = mode
-    reel.moveDone = null
+    reel.stage.cancelMove()
     $('#overlay').innerHTML = ''
     page = ''
     reel.release('main')
     $('main').className = mode
     $('main').innerHTML = body
-    reel.drawBack(k)
-    if (mode !== 'game') reel.resetPan()
+    reel.stage.drawBack(k)
+    if (mode !== 'game') reel.stage.resetPan()
   }
   let cleanScheduled = false
   function scheduleCleanup() {
@@ -132,7 +132,7 @@ export default function installUi(reel) {
     $('#toast').className = ''
     $('main').inert = true
     page = title
-    reel.moveDone = null
+    reel.stage.cancelMove()
     $('#overlay').innerHTML =
       '<div class="scrim"><section role="dialog" aria-modal="true" aria-label="' +
       reel.esc(title) +

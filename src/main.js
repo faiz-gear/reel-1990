@@ -1,7 +1,6 @@
 import SaveStatus from './components/SaveStatus.vue'
 import { indexedDBStorage } from './indexedDB.ts'
 import { createViews } from './components/mount.ts'
-import { Application, Container, Sprite, Texture, isWebGLSupported } from 'pixi.js'
 import { ART, IC } from 'virtual:reel-assets'
 import { simulation } from './simulation.js'
 import { screens } from './screens.js'
@@ -22,7 +21,6 @@ const reel = simulation({
 Object.assign(reel, {
   ART,
   IC,
-  PIXI: { Application, Container, Sprite, Texture, isWebGLSupported },
   saveOk: true,
   ...createViews(),
 })
@@ -40,7 +38,7 @@ reel.application = attachApplication(reel, {
 })
 reel.application.ready.then(() => {
   reel.main()
-  reel.launch().catch((error) => console.error('渲染初始化失败', error))
+  reel.stage.launch().catch((error) => console.error('渲染初始化失败', error))
 })
 window.addEventListener('beforeunload', (event) => {
   if (!['saving', 'unsaved', 'importing'].includes(reel.application.status())) return

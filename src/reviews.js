@@ -168,7 +168,13 @@ export default function installReviews(reel) {
         cancelAuto()
         reel.sheetMoved()
       }
-    if (!history && reel.prefs.auto && !reel.g.done && !reel.urgentMail()) {
+    if (
+      !history &&
+      reel.prefs.auto &&
+      reel.g.rules.autoReview &&
+      !reel.g.done &&
+      !reel.urgentMail()
+    ) {
       reel.$('.reviewSheet article').addEventListener('wheel', cancelAuto, { once: true })
       countDown(reel.$('.readTime'), reel.g.rules.review || 5, proceed, '秒后继续 · A 关闭自动')
     }
@@ -186,11 +192,13 @@ export default function installReviews(reel) {
     if (caption) caption.textContent = '下一幕'
   }
   function countDown(el, seconds, done, label) {
+    cancelAuto()
     const run = reel.g,
       current = reel.page
     if (!el || document.hidden || !reel.saveOk) return
     let until = performance.now() + seconds * 1000
     function tick() {
+      if (timer !== autoTimer) return
       if (
         !el.isConnected ||
         run !== reel.g ||
@@ -207,7 +215,8 @@ export default function installReviews(reel) {
         done()
       } else el.textContent = remaining + ' ' + label
     }
-    autoTimer = setInterval(tick, 120)
+    const timer = setInterval(tick, 120)
+    autoTimer = timer
     tick()
   }
   function queueNext() {
@@ -220,8 +229,9 @@ export default function installReviews(reel) {
       reel.urgentMail()
     )
       return
-    countDown(reel.$('.autoCount'), 3, () => reel.goTime(1200), '秒后快进 · A 关闭')
+    countDown(reel.$('.autoCount'), 3, () => reel.goTime(1200, true), '秒后快进 · A 关闭')
   }
+  window.addEventListener('pagehide', cancelAuto)
   function toggleAuto() {
     reel.prefs.auto = !reel.prefs.auto
     cancelAuto()

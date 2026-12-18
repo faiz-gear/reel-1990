@@ -1,237 +1,94 @@
+import Inbox from './components/Inbox.vue'
+import Letter from './components/Letter.vue'
+import Clinic from './components/Clinic.vue'
+import Arrangements from './components/Arrangements.vue'
 export default function installJournal(reel) {
   const dangerNames = ['岁月静好', '真实人生', '命运无常']
+  function commit(operation, view) {
+    const result = reel.application.dispatch(operation)
+    if (!result.applied) return reel.toast(result.reason)
+    view()
+    if (result.alerts.length) reel.toast(result.alerts.join(' · '))
+  }
   function controls() {
-    const fields = [
-      ['autoRead', '自动归档普通近况'],
-      ['decline', '婉拒非星标同学聚会'],
-      ['care', '轻症自动门诊与极度疲劳休养'],
-      ['sport', '低健康时年初锻炼（精力 10）'],
-      ['friends', '维持亲友联系'],
-      ['child', '每月为未成年子女投入额外教育费 ¥400'],
-      ['firm', '新项目委托经营，亏损时收缩广告'],
-      ['plan', '年初安排计划与空缺岗位'],
-      ['detail', '显示风险选项的具体把握'],
-    ]
-    reel.modal(
+    reel.componentDialog(
       '人生安排',
-      '<div class="wrap">' +
-        reel.presets3
-          .map((p, i) =>
-            reel.chip(
-              p.label,
-              () =>
-                reel.reform(() => {
-                  reel.g.approach = i
-                  reel.g.rules = { ...p, rebalance: reel.g.rules.rebalance }
-                }, controls),
-              reel.g.approach === i,
-            ),
-          )
-          .join('') +
-        '</div><p>' +
-        dangerNames[reel.g.danger] +
-        ' · ' +
-        (reel.g.free ? '自由人生' : '命运人生') +
-        '　／　普通近况可在来信里回看。大额交易与重大决定保留给你。</p>' +
-        fields
-          .map(([k, l]) =>
-            reel.item(
-              l,
-              '',
-              reel.chip(
-                reel.g.rules[k] ? '已开' : '已关',
-                () =>
-                  reel.reform(() => {
-                    reel.g.rules[k] = !reel.g.rules[k]
-                    reel.g.approach = -1
-                  }, controls),
-                reel.g.rules[k],
-              ),
-            ),
-          )
-          .join('') +
-        reel.item(
-          '成长回顾',
-          '自动快进时停留时间，手动模式按空格继续。',
-          [2, 5, 10]
-            .map((n) =>
-              reel.chip(
-                n + ' 秒',
-                () => reel.reform(() => (reel.g.rules.review = n), controls),
-                reel.g.rules.review === n,
-              ),
-            )
-            .join(''),
-        ) +
-        reel.chip(
-          reel.g.rules.hideReview ? '恢复推进后弹出回顾' : '自动略过成长回顾，手记仍可查看',
-          () => reel.reform(() => (reel.g.rules.hideReview = !reel.g.rules.hideReview), controls),
-        ),
+      Arrangements,
+      {
+        danger: dangerNames[reel.g.danger],
+        free: !!reel.g.free,
+        presets: reel.presets3.map((p) => p.label),
+        approach: reel.g.approach,
+        rules: reel.g.rules,
+        onChange: (op) => commit(op, controls),
+      },
       'sliders-horizontal',
       'small',
     )
   }
   function readMailbox() {
-    let body =
-      '<div class="mailIntro">' +
-      reel.propPic('letter', 85) +
-      '<section><b>' +
-      reel.g.mail.length +
-      ' 封待回应</b><small>关闭后保留。到期会提醒，继续推进到下个月可能错过。星标联系人优先提醒。</small></section></div>'
-    body += reel.g.mail
-      .slice()
-      .sort((a, b) => a.due - b.due)
-      .map((m) => {
-        let p = reel.g.people[m.id]
-        return (
-          '<div class="envelope">' +
-          reel.avatar(p, 64) +
-          '<div class="fill"><small>' +
-          p.name +
-          '　·　' +
-          p.role +
-          '　/　' +
-          (m.due === reel.stamp()
-            ? '本月到期'
-            : Math.floor(m.due / 12) + ' 年 ' + ((m.due % 12) + 1) + ' 月底到期') +
-          '</small><b>' +
-          reel.mailInfo[m.type][0] +
-          '</b><p>' +
-          reel.mailInfo[m.type][1] +
-          '</p></div>' +
-          reel.chip('回复', () => readLetter(m), true) +
-          '</div>'
-        )
-      })
-      .join('')
-    body +=
-      reel.g.letters.map((t) => reel.item(t, '近况')).join('') +
-      (reel.g.letters.length
-        ? reel.chip('将普通近况归档', () =>
-            reel.reform(() => {
-              for (let t of reel.g.letters)
-                reel.g.archive.unshift({ title: '近况', date: reel.idate(), text: t })
-              reel.g.letters = []
-            }, readMailbox),
-          )
-        : '')
-    for (let q of reel.g.agenda.filter((q) => q.returning || q.type === 'repay')) {
-      body += reel.item(
-        q.returning ? '暂缓决定 · ' + q.story.t : '借款到期 · ' + reel.g.people[q.id].name,
-        Math.floor(q.at / 12) + ' 年 ' + ((q.at % 12) + 1) + ' 月',
-      )
-    }
-    if (reel.g.promises.length)
-      body +=
-        '<h3>待兑现的约定</h3>' +
-        reel.g.promises
-          .map((p) =>
-            reel.item(
-              reel.g.people[p.id].name,
-              '约好 ' + Math.floor(p.at / 12) + ' 年 ' + ((p.at % 12) + 1) + ' 月再见',
-            ),
-          )
-          .join('')
-    body +=
-      '<h3>往来记录</h3>' +
-      (reel.g.archive
-        .map((m) =>
-          reel.item(
-            (m.name || '') + '　' + m.title,
-            m.date + '　' + m.text,
-            m.id != null ? reel.chip('小传', () => reel.profile(m.id)) : '',
-          ),
-        )
-        .join('') || '<p>这里会留下你的回应与错过的邀约。</p>')
-    reel.modal('近况与来信', body, 'mail', 'small')
+    const { g } = reel.application.progress()
+    reel.componentDialog(
+      '近况与来信',
+      Inbox,
+      {
+        g,
+        info: reel.mailInfo,
+        models: g.people.map((p) => reel.modelId(p)),
+        stamp: reel.stamp(),
+        onProfile: reel.profile,
+        onReply: readLetter,
+        onArchive: () => commit({ type: 'archive' }, readMailbox),
+      },
+      'mail',
+      'small',
+    )
   }
-  function readLetter(m) {
-    const p = reel.g.people[m.id],
-      s = reel.letterStory(m)
-    reel.modal(
-      s.t,
-      '<div class="mailIntro">' +
-        reel.avatar(p, 70) +
-        '<section><b>' +
-        p.name +
-        ' · ' +
-        reel.bond(p) +
-        '</b><small>' +
-        p.person +
-        '　信任 ' +
-        reel.R(p.trust) +
-        '　人情 ' +
-        reel.sign(p.favors) +
-        '</small></section>' +
-        reel.chip('查看关系', () => reel.profile(p.id)) +
-        '</div><p class="salute">“' +
-        s.b +
-        '”</p><div class="opts">' +
-        s.choices
-          .map((c, i) =>
-            reel.B(
-              '<span class="index">' +
-                (i + 1) +
-                '</span><div class="fill"><b>' +
-                c.l +
-                '</b><small>' +
-                (reel.blocked(c) || reel.optionHint(s, c)) +
-                '</small></div>' +
-                reel.I('chevron-right'),
-              () => {
-                if (!reel.answerMail(m, i)) {
-                  readMailbox()
-                  reel.toast('近况已变，请重新查看')
-                  return
-                }
-                const r = reel.g.result
-                reel.paint(reel.application.settle())
-                reel.modal(
-                  '回信已寄出',
-                  '<div class="note"><b>' +
-                    r.t +
-                    '</b><p>' +
-                    r.b +
-                    '</p></div>' +
-                    resultTags(r) +
-                    reasonBlock(r) +
-                    reel.hr +
-                    '<div class="row">' +
-                    reel.chip('回到生活', reel.closePanel, true) +
-                    reel.chip('查看往来', readMailbox) +
-                    reel.chip('人物小传', () => reel.profile(p.id)) +
-                    '</div>',
-                  'mail',
-                  'small',
-                )
-              },
-              'option gameKey',
-              !!reel.blocked(c),
-            ),
+  function readLetter(mail) {
+    const person = reel.application.progress().g.people[mail.id]
+    const story = reel.letterStory(mail)
+    const props = {
+      person,
+      model: reel.modelId(person),
+      bond: reel.bond(person),
+      onProfile: () => reel.profile(mail.id),
+      onInbox: readMailbox,
+      onClose: reel.closePanel,
+    }
+    reel.componentDialog(
+      story.t,
+      Letter,
+      {
+        ...props,
+        letter: {
+          text: story.b,
+          choices: story.choices.map((c) => ({
+            label: c.l,
+            reason: reel.blocked(c),
+            hint: reel.optionHint(story, c),
+          })),
+        },
+        onReply(index) {
+          const result = reel.application.dispatch({ type: 'reply', mail, index })
+          if (!result.applied) {
+            readMailbox()
+            return reel.toast(result.reason)
+          }
+          reel.paint(result.alerts)
+          reel.componentDialog(
+            '回信已寄出',
+            Letter,
+            { ...props, result: result.progress.g.result },
+            'mail',
+            'small',
           )
-          .join('') +
-        '</div>',
+        },
+      },
       'mail',
       'small',
       readMailbox,
     )
   }
-  const resultTags = (r) =>
-    '<div class="wrap">' +
-    r.fx
-      .map((t) =>
-        reel.L(t, (/压力|负债/.test(t) ? t.includes('+') : t.includes('−')) ? 'minusTag' : 'green'),
-      )
-      .join('') +
-    '</div>'
-  const reasonBlock = (r) =>
-    r?.why?.length
-      ? '<details class="why"><summary>' +
-        (r.grade || '后续') +
-        ' · 查看原因与线索</summary><p>' +
-        r.why.join('。') +
-        '。</p></details>'
-      : ''
   function nextAlert() {
     let pending = reel.g.mail.find((m) => m.due <= reel.stamp() + 1 && !m.warned)
     if (!pending) return false
@@ -247,9 +104,7 @@ export default function installJournal(reel) {
         '到期。继续快进可能错过。</p><div class="row">' +
         reel.chip('立即回复', () => readLetter(pending), true) +
         reel.chip('稍后处理', () => {
-          pending.warned = true
-          reel.save()
-          reel.closePanel()
+          commit({ type: 'postponeMail', mail: pending }, reel.closePanel)
         }) +
         '</div>',
       'mail',
@@ -258,134 +113,18 @@ export default function installJournal(reel) {
     return true
   }
   function clinic() {
-    let d = reel.g.condition
-    let s =
-      '<div class="fundhead"><section><small>当前健康</small><b>' +
-      reel.R(reel.g.hp) +
-      ' / 100</b></section><section><small>压力</small><b>' +
-      reel.R(reel.g.stress) +
-      '</b></section><section><small>长期影响</small><b>' +
-      reel.g.scars.length +
-      ' 项</b></section></div>'
-    s += d
-      ? reel.item(
-          d.name,
-          d.waiting
-            ? '请在主画面选择治疗方案'
-            : '疗程还剩 ' +
-                d.months +
-                ' 个月 · 每月 ' +
-                reel.yuan(d.fee) +
-                (d.leave ? ' · 休养 ' + d.leave + ' 个月' : ''),
-          reel.chip('查看日程', reel.closePanel),
-        )
-      : '<p>目前没有治疗安排。锻炼、劳逸平衡和尽早就医能降低部分风险。</p>'
-    if (reel.g.a >= 18)
-      s += reel.item(
-        '补充医疗保障',
-        '每月 ¥180 · 累计分担 ' + reel.yuan(reel.g.claims) + '。只对新发病情生效。',
-        reel.chip(
-          reel.g.insurance ? '停止续保' : '加入保障',
-          () =>
-            reel.reform(() => {
-              reel.g.insurance = 1 - reel.g.insurance
-              reel.g.coverage = 180 * reel.g.insurance
-            }, clinic),
-          !reel.g.insurance,
-        ),
-      )
-    s += reel.g.scars
-      .map((scar) =>
-        reel.item(
-          scar,
-          '持续照护。适配设备能改善工作和生活。',
-          reel.chip(
-            '康复训练',
-            () => reel.act('康复训练', { hp: 8, stress: -8 }, '重建生活节奏', 15, clinic),
-            false,
-            reel.g.energy < 15,
-          ),
-        ),
-      )
-      .join('')
-    s +=
-      reel.item(
-        '社区体检',
-        '本年度健康筛查 · 精力 10',
-        reel.chip(
-          reel.g.screened === reel.year() ? '已完成' : '预约体检',
-          () => {
-            reel.g.screened = reel.year()
-            reel.act('社区体检', { hp: 5, safe: 6 }, '安排规律休息', 10, clinic)
-          },
-          false,
-          reel.g.screened === reel.year() || reel.g.energy < 10,
-        ),
-      ) +
-      '<h3>诊疗记录</h3>' +
-      reel.g.records
-        .slice()
-        .reverse()
-        .map(([t, b]) => reel.item(t, b))
-        .join('')
-    reel.modal('健康档案', s, 'heart-pulse', 'small', () => reel.panel('self'))
-  }
-  function personalExtra(p) {
-    return (
-      '<div class="row spread"><small>人情 ' +
-      reel.sign(p.favors || 0) +
-      ' · 分歧 ' +
-      (p.clash || 0) +
-      ' · 健康 ' +
-      reel.R(p.vital ?? 80) +
-      (p.loan ? ' · 待还 ' + reel.yuan(p.loan) : '') +
-      '</small>' +
-      (!p.gone
-        ? reel.chip(
-            p.star ? '★ 星标' : '设为星标',
-            () =>
-              reel.reform(
-                () => (p.star = !p.star),
-                () => reel.profile(p.id),
-              ),
-            p.star,
-          )
-        : '') +
-      '</div>' +
-      (p.link != null
-        ? reel.item(
-            '共同认识 · ' + reel.g.people[p.link].name,
-            '',
-            reel.chip('拜访', () => reel.profile(p.link)),
-          )
-        : '') +
-      (p.kid
-        ? reel.item(
-            '成长足迹',
-            '兴趣 ' +
-              reel.industry(p.trade) +
-              ' · 学习 ' +
-              reel.R(p.study) +
-              ' · 储蓄 ' +
-              reel.yuan(p.savings) +
-              (p.desc ? ' · 已有孩子' : ''),
-          )
-        : '') +
-      (p.id === reel.g.spouse
-        ? reel.item(
-            '家庭财务',
-            reel.g.flags.shared ? '离婚时分配婚后新增现金' : '各自管理现金',
-            reel.chip('调整', () =>
-              reel.reform(
-                () => {
-                  reel.g.flags.shared = !reel.g.flags.shared
-                  reel.g.premarital = reel.g.cash
-                },
-                () => reel.profile(p.id),
-              ),
-            ),
-          )
-        : '')
+    reel.componentDialog(
+      '健康档案',
+      Clinic,
+      {
+        g: reel.application.progress().g,
+        money: reel.yuan,
+        onChange: (op) => commit(op, clinic),
+        onClose: reel.closePanel,
+      },
+      'heart-pulse',
+      'small',
+      () => reel.panel('self'),
     )
   }
   function familyDesk() {
@@ -526,7 +265,7 @@ export default function installJournal(reel) {
               ' · ' +
               v.length +
               '</summary><div class="wrap">' +
-              v.map((x) => reel.L(x)).join('') +
+              v.map((x) => reel.L(k === '故事' ? reel.storyTitle(x) : x)).join('') +
               '</div></details>',
           )
           .join('') +
@@ -609,11 +348,8 @@ export default function installJournal(reel) {
     controls,
     readMailbox,
     readLetter,
-    resultTags,
-    reasonBlock,
     nextAlert,
     clinic,
-    personalExtra,
     familyDesk,
     collections,
     prepare,

@@ -28,7 +28,6 @@ export default function installUi(reel) {
     uid = 0,
     delay,
     tabKey = 'self',
-    draft,
     rew = null
   function I(i, size = 22) {
     return (
@@ -167,15 +166,10 @@ export default function installUi(reel) {
     if (reel.application.status() === 'importing') return
     if (page === '导入整份备份') reel.application.dispatch({ type: 'cancelImport' })
     reel.release('#overlay')
-    let discarded =
-      page === '生活计划' &&
-      draft &&
-      (draft.join() != reel.g.plan.join() || reel.studying !== reel.g.focus)
     $('main').inert = false
     page = ''
     $('#overlay').innerHTML = ''
     if (screenMode === 'game') reel.paint()
-    if (discarded) toast('未保存这次调整，仍按原计划生活')
   }
   function confirmIt(title, desc, act, back = null) {
     modal(
@@ -563,12 +557,6 @@ export default function installUi(reel) {
       get: () => tabKey,
       set: (value) => {
         tabKey = value
-      },
-    },
-    draft: {
-      get: () => draft,
-      set: (value) => {
-        draft = value
       },
     },
     rew: {

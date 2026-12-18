@@ -18,8 +18,7 @@ const choices = shuffle([change, change - 2, change + 1, change + price])
       class="soft gameKey"
       @click="$emit('finish', amount === change)"
     >
-      <kbd>{{ i + 1 }}</kbd
-      >¥{{ amount }}
+      <kbd>{{ i + 1 }}</kbd>¥{{ amount }}
     </button>
   </div>
   <p>本次消耗 20 精力。</p>

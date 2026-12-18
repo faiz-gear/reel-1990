@@ -1,26 +1,6 @@
-import type { Simulation } from './model.ts'
+import type { Effect, Simulation } from './model.ts'
 
-export interface RewardEffect {
-  art?: number
-  joy?: number
-  skill?: number
-  will?: number
-  cash?: number
-  iq?: number
-  eye?: number
-  hp?: number
-  eq?: number
-  fit?: number
-  happy?: number
-  stress?: number
-  score?: number
-  rep?: number
-  xp?: number
-  who?: number
-  flag?: string
-  learn?: [number, number]
-}
-type Option = [label: string, effect: RewardEffect, fee?: number]
+type Option = [label: string, effect: Effect, fee?: number]
 interface Practice {
   title: string
   skill?: number

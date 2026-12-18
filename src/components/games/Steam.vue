@@ -32,8 +32,7 @@ function choose(i: number) {
         :disabled="!selected.has(i) && selected.size === 3"
         @click="choose(i)"
       >
-        <kbd>{{ i + 1 }}</kbd
-        >{{ size }} 个
+        <kbd>{{ i + 1 }}</kbd>{{ size }} 个
       </button>
     </div>
     <button

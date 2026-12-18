@@ -34,8 +34,7 @@ const time = computed(() => route.value.reduce((total, j, i) => total + roads[i]
             :title="'第 ' + (j + 1) + ' 站，' + v + ' 分钟'"
             @click="route.push(j)"
           >
-            <kbd>{{ j + 1 }}</kbd
-            >{{ v }} 分
+            <kbd>{{ j + 1 }}</kbd>{{ v }} 分
           </button>
           <span v-else :class="{ on: route[i] === j }">{{ v }} 分</span>
         </template>

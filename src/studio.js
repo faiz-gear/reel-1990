@@ -1,3 +1,4 @@
+import Plan from './components/Plan.vue'
 import Notebook from './components/Notebook.vue'
 import { watch } from 'vue'
 import Settings from './components/Settings.vue'
@@ -347,134 +348,35 @@ export default function installStudio(reel) {
       '</p></div></div>'
     )
   }
-  let studying = 0
   const planColors = ['#337e6e', '#d79637', '#b75538', '#ac7792', '#5093ad', '#899744']
   const ribbon = ['均衡', '专注', '多赚一点', '家庭优先', '练习专长']
-  function reassign(i, v) {
-    let delta = Number(v) - reel.draft[i],
-      order = [5, 3, 0, 1, 4, 2].filter((x) => x !== i)
-    for (let j of order) {
-      let shift = reel.clamp(delta, reel.draft[j] - 100, reel.draft[j])
-      reel.draft[j] -= shift
-      reel.draft[i] += shift
-      delta -= shift
-      if (delta === 0) break
-    }
-    planRefresh()
-  }
-  function planRefresh() {
-    let total = 0
-    const arcs = reel.draft.map((n, i) => {
-      let from = total
-      total += n
-      return planColors[i] + ' ' + from + '% ' + total + '%'
-    })
-    reel.$('.allocation').style.background = 'conic-gradient(' + arcs.join(',') + ')'
-    reel.$$('.quota').forEach((el, i) => {
-      el.querySelector('input').value = reel.draft[i]
-      el.querySelector('strong').textContent = reel.draft[i]
-      el.querySelector('input').style.setProperty('--progress', reel.draft[i] + '%')
-      el.querySelector('button').disabled = reel.draft[i] === 0
-      el.querySelectorAll('button')[1].disabled = reel.draft[i] === 100
-    })
-    reel.$$('.patterns button').forEach((el, i) => {
-      el.classList.toggle('primary', reel.draft.join() == reel.preset[i].join())
-      el.classList.toggle('soft', reel.draft.join() != reel.preset[i].join())
-    })
-    let [s, , side, rel, sport, rest] = reel.draft,
-      str = reel.R((s + side - 2 * rest - sport - 1) / 2),
-      joy = reel.R(((rest + rel - 25) * 12) / 27 - (reel.g.stress > 72 ? 9.6 : 0))
-    reel.$('.projection').innerHTML =
-      reel.g.a < 3
-        ? '满 3 岁起培养能力。现在先排好第一份日常计划。'
-        : '按当前状态估算一年　' +
-          reel.L('压力 ' + reel.sign(str), str > 0 ? 'warn' : 'green') +
-          ' ' +
-          reel.L('快乐 ' + reel.sign(joy), joy < 0 ? 'warn' : 'green') +
-          (side > 0 && reel.g.a < 16 ? '　副业 16 岁起有收入' : '')
-  }
   function planView() {
-    reel.modal(
+    const g = reel.g
+    const labels = reel.plans.slice()
+    if (g.a >= 18 && !reel.enrolled()) labels[0] = '工作'
+    reel.componentDialog(
       '生活计划',
-      '<div class="row spread"><b>选择日常安排</b><div class="row patterns">' +
-        ribbon
-          .map((s, i) =>
-            reel.B(
-              s,
-              () => {
-                reel.draft = reel.preset[i].slice()
-                planRefresh()
-              },
-              'soft',
-            ),
-          )
-          .join('') +
-        '</div></div><div class="planner"><div class="allocation"><div><small>每月时间</small><b>100</b><small>共六项</small></div></div><div class="fill">' +
-        reel.draft
-          .map((v, i) => {
-            let title =
-              !i && reel.g.a >= 18 && !reel.enrolled() ? '工作' : i === 1 ? '专长' : reel.plans[i]
-            return (
-              '<div class="quota" style="--shade:' +
-              planColors[i] +
-              '"><i></i><b>' +
-              title +
-              '</b><input type="range" aria-label="' +
-              title +
-              '时间" min="0" max="100" step="5" value="' +
-              v +
-              '">' +
-              reel.ib('minus', () => reassign(i, Math.max(0, reel.draft[i] - 5)), '减少' + title) +
-              '<strong>' +
-              v +
-              '</strong>' +
-              reel.ib('plus', () => reassign(i, Math.min(100, reel.draft[i] + 5)), '增加' + title) +
-              '</div>'
-            )
-          })
-          .join('') +
-        '</div></div><div class="projection"></div><small>拖动滑块或点加减，优先用休息时间补足差额。每月按计划执行，场景探索另计精力。</small>' +
-        reel.hr +
-        '<div class="row spread"><label>练习专长　<select id="major">' +
-        reel.jobs
-          .map(
-            (j, i) =>
-              '<option value="' +
-              i +
-              '" ' +
-              (i === studying ? 'selected' : '') +
-              '>' +
-              j[0] +
-              ' · Lv.' +
-              reel.rank(reel.g.skills[i]) +
-              '</option>',
-          )
-          .join('') +
-        '</select></label><div class="row">' +
-        reel.B(
-          '还原',
-          () => {
-            reel.draft = reel.g.plan.slice()
-            studying = reel.g.focus
-            planView()
-          },
-          'link',
-        ) +
-        reel.B(
-          reel.I('check', 18) + ' 保存计划',
-          () => {
-            reel.g.plan = reel.draft.slice()
-            reel.g.focus = studying
-            reel.update('日常安排已更新')
-          },
-          'primary',
-        ) +
-        '</div></div>',
+      Plan,
+      {
+        initial: g.plan,
+        focus: g.focus,
+        age: g.a,
+        stress: g.stress,
+        labels,
+        colors: planColors,
+        specialties: reel.jobs.map(([name], i) => name + ' · Lv.' + reel.rank(g.skills[i])),
+        presets: ribbon.map((title, i) => ({ title, parts: reel.preset[i] })),
+        onSave(parts, focus) {
+          const result = reel.application.dispatch({ type: 'plan', parts, focus })
+          if (!result.applied) return reel.toast(result.reason)
+          reel.paint(result.alerts)
+          reel.toast(['日常安排已更新', ...result.alerts].join(' · '))
+        },
+        onCancel: reel.closePanel,
+        onDiscard: () => queueMicrotask(() => reel.toast('未保存这次调整，仍按原计划生活')),
+      },
       'calendar-days',
     )
-    reel.$('#major').onchange = (e) => (studying = Number(e.target.value))
-    reel.$$('.quota input').forEach((el, i) => (el.oninput = () => reassign(i, el.value)))
-    planRefresh()
   }
 
   function balanceChart(f) {
@@ -587,45 +489,6 @@ export default function installStudio(reel) {
     if (x.startsWith('请教')) return '一起琢磨' + x.slice(2) + '的窍门'
     return x
   }
-  function memories(p) {
-    let list = []
-    for (let [a, t] of p.mem.slice().reverse()) {
-      let v = memoryLine(t),
-        other = list.find((z) => z.a === a && z.v === v)
-      if (other) other.n++
-      else list.push({ a, v, n: 1 })
-    }
-    return (
-      list
-        .map(
-          ({ a, v, n }) =>
-            '<div class="mem"><b>' +
-            (reel.g.born + a) +
-            '</b> ' +
-            v +
-            (n > 1 ? '　' + reel.L(n + ' 次') : '') +
-            '</div>',
-        )
-        .join('') || '<p>这页相册还是空的。</p>'
-    )
-  }
-  function bondLines(p) {
-    return (
-      '<div class="sentiments">' +
-      [
-        ['bond', '亲密'],
-        ['trust', '信任'],
-        ['respect', '尊重'],
-      ]
-        .map(
-          ([k, t]) =>
-            '<div class="row">' + t + reel.bar(p[k]) + '<b>' + reel.R(p[k]) + '</b></div>',
-        )
-        .join('') +
-      '</div>'
-    )
-  }
-
   let reelStage = '',
     folded = false,
     lensOpen = false
@@ -785,23 +648,6 @@ export default function installStudio(reel) {
     })
   }
   const measureLife = () => [reel.g.energy, reel.g.hp, reel.g.joy, reel.g.cash].map(reel.R)
-  function contactFilter() {
-    let user = reel.$('#addressFind')
-    if (!user) return
-    const update = () => {
-      let term = user.value.trim().toLocaleLowerCase(),
-        n = 0
-      for (let row of reel.$$('.address .option')) {
-        row.hidden = !row.textContent.toLocaleLowerCase().includes(term)
-        if (!row.hidden) n++
-      }
-      reel.$('.matches').textContent = n + ' 人'
-      reel.$('.noneYet').hidden = n !== 0
-      sheetMoved()
-    }
-    user.oninput = update
-    update()
-  }
   function markOpening() {
     const book = reel.$('.story')
     if (!book) return
@@ -991,13 +837,9 @@ export default function installStudio(reel) {
     profileStats,
     planColors,
     ribbon,
-    reassign,
-    planRefresh,
     planView,
     balanceChart,
     memoryLine,
-    memories,
-    bondLines,
     openStory,
     toggleStory,
     toggleLens,
@@ -1008,7 +850,6 @@ export default function installStudio(reel) {
     invite,
     recentChanges,
     measureLife,
-    contactFilter,
     markOpening,
     applicantPay,
     recruiting,
@@ -1020,12 +861,6 @@ export default function installStudio(reel) {
   })
   Object.defineProperties(reel, {
     prefs: { get: () => prefs },
-    studying: {
-      get: () => studying,
-      set: (value) => {
-        studying = value
-      },
-    },
     reelStage: {
       get: () => reelStage,
       set: (value) => {

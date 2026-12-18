@@ -115,7 +115,7 @@ async function verify(mode) {
     const backup = JSON.parse(
       await fs.readFile(artifact('backup.json'), 'utf8'),
     )
-    assert.equal(backup.version, 'reel-1990-v3')
+    assert.equal(backup.version, 'reel-1990-v4')
     assert.equal(backup.slot, 1)
     assert.equal(backup.slots.length, 3)
     assert.equal(backup.slots[0].g.name, hero)
@@ -123,7 +123,7 @@ async function verify(mode) {
     assert.deepEqual(backup.slots.slice(1), [null, null])
     step(
       'Export all saves and parse the downloaded JSON',
-      'The v3 backup has 验证小满 in slot 1 and two empty slots',
+      'The v4 backup has 验证小满 in slot 1 and two empty slots',
     )
 
     await archive.getByRole('button', { name: '回到标题' }).click()

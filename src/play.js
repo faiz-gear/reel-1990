@@ -20,18 +20,19 @@ export default function installPlay(reel) {
     ['book-open', '手记', 'log'],
     ['film', '片库', 'library'],
   ]
-  function goTime(n) {
+  function goTime(n, auto = false) {
     reel.cancelAuto()
     if (reel.g.story) {
       reel.folded = false
       reel.showStage()
       return reel.toast('请先决定眼前的事')
     }
-    const run = () => {
+    const run = (acceptGap = false) => {
       let prior = reel.measureLife()
       if (reel.nextAlert()) return
-      reel.next(n)
-      paint(reel.application.settle())
+      const result = reel.application.dispatch({ type: 'advance', months: n, auto, acceptGap })
+      if (!result.applied) return reel.toast(result.reason)
+      paint(result.alerts)
       reel.recentChanges(prior)
       if (!reel.g.rules.hideReview) reel.reviewPeriod()
       else if (!reel.g.done) reel.queueNext()
@@ -54,8 +55,7 @@ export default function installPlay(reel) {
           reel.B(
             '本年仍按计划继续',
             () => {
-              reel.g.flags.gap = reel.g.a
-              run()
+              run(true)
             },
             'soft',
           ) +

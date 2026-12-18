@@ -1,18 +1,14 @@
+import SavePanel from './components/SavePanel.vue'
 import Title from './components/Title.vue'
 import Casting from './components/Casting.vue'
 import Rules from './components/Rules.vue'
 export default function installUi(reel) {
   const $ = (s) => document.querySelector(s),
     $$ = (s) => [...document.querySelectorAll(s)]
-  // Temporary synchronous adapter. A complete progress record has one write path.
   const key = 'cn.reel90.v4.'
   function read(k, fallback) {
     try {
-      const data = JSON.parse(localStorage.getItem(key + (k === 'prefs' ? k : 'progress')))
-      if (k === 'prefs') return data ?? fallback
-      if (k.startsWith('slot')) return data?.slots[+k.slice(4) - 1] ?? fallback
-      if (k === 'last') return data?.slot ?? fallback
-      return data?.[k] ?? fallback
+      return JSON.parse(localStorage.getItem(key + k)) ?? fallback
     } catch {
       return fallback
     }
@@ -32,7 +28,6 @@ export default function installUi(reel) {
     uid = 0,
     delay,
     tabKey = 'self',
-    draft,
     rew = null
   function I(i, size = 22) {
     return (
@@ -168,16 +163,13 @@ export default function installUi(reel) {
     reel.sheetMoved()
   }
   function closePanel() {
+    if (reel.application.status() === 'importing') return
+    if (page === '导入整份备份') reel.application.dispatch({ type: 'cancelImport' })
     reel.release('#overlay')
-    let discarded =
-      page === '生活计划' &&
-      draft &&
-      (draft.join() != reel.g.plan.join() || reel.studying !== reel.g.focus)
     $('main').inert = false
     page = ''
     $('#overlay').innerHTML = ''
     if (screenMode === 'game') reel.paint()
-    if (discarded) toast('未保存这次调整，仍按原计划生活')
   }
   function confirmIt(title, desc, act, back = null) {
     modal(
@@ -195,20 +187,35 @@ export default function installUi(reel) {
   function save() {
     if (reel.g) reel.application.commit()
   }
-  function persist(progress) {
-    reel.saveOk = write('progress', backup(progress))
-    $('#root').classList.toggle('unsafeSave', !reel.saveOk)
-    if (!reel.saveOk) toast('本次进度未写入，请在存档页导出备份')
-    return reel.saveOk
+  function protectedAction(action) {
+    const reason = reel.application.blocked() ?? reel.application.protection()
+    if (!reason) return action()
+    modal(
+      '保护当前进度',
+      '<p>' + reason + '</p>' + B('取消', closePanel, 'soft'),
+      'circle-alert',
+      'tiny',
+    )
   }
-  function loadSlot(i) {
-    let v = read('slot' + i, null)
-    if (!v) return
-    reel.g = reel.evolve(v.g)
-    reel.forks = v.forks || []
-    reel.slot = i
-    if (read('last', 1) !== i) save()
-    reel.g.done ? reel.ending() : reel.paint()
+  function loadSlot(slot) {
+    const resume = () => {
+      if (reel.slot !== slot) {
+        const result = reel.application.dispatch({ type: 'load', slot })
+        if (!result.applied) return toast(result.reason)
+      }
+      reel.sceneKey = ''
+      reel.paint()
+    }
+    if (reel.slot === slot && reel.g) return resume()
+    protectedAction(resume)
+  }
+  async function retrySave() {
+    const load = reel.application.status() === 'unreadable'
+    const result = reel.application.dispatch({ type: 'retry' })
+    if (!result.applied) return toast(result.reason)
+    await reel.application.idle()
+    if (load && reel.application.status() === 'saved') main()
+    if (page === '保护当前进度' && reel.application.status() === 'saved') closePanel()
   }
   function tools() {
     return {
@@ -227,16 +234,16 @@ export default function installUi(reel) {
     }
   }
   function main() {
-    const last = read('last', 1)
-    const life = read('slot' + last, null)?.g
+    const last = reel.slot
+    const life = reel.g
     frame('', 'cover')
     reel.mount('main', Title, {
       tools: tools(),
       runs: reel.meta.runs.length,
       resume: life ? life.name + ' · ' + (life.born + life.a) : undefined,
       onResume: () => loadSlot(last),
-      onStart: () => casting(),
-      onLibrary: reel.library,
+      onStart: () => protectedAction(() => casting()),
+      onLibrary: () => (reel.application.blocked() ? saves() : reel.library()),
     })
   }
   function help() {
@@ -296,274 +303,90 @@ export default function installUi(reel) {
       'small',
     )
   }
-  function backup({ g, meta, slot, forks }) {
-    return {
-      version: 'reel-1990-v3',
-      meta,
-      slot,
-      slots: [1, 2, 3].map((i) =>
-        i === slot && g ? { g, forks, stamp: reel.now() } : read('slot' + i, null),
-      ),
-    }
-  }
   function exportData() {
-    const data = backup(reel)
-    let url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })),
-      a = document.createElement('a')
+    const data = reel.application.backup()
+    if (!data) return toast('存档读取不完整，无法导出整份备份')
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+    const a = document.createElement('a')
     a.download = '人生重映-存档-' + Date.now() + '.json'
     a.href = url
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 2000)
   }
   $('#file').onchange = async (e) => {
-    let f = e.target.files[0]
-    if (!f) return
+    const file = e.target.files[0]
+    if (!file) return
     e.target.value = ''
+    let json
     try {
-      if (f.size > 32000000) throw 0
-      let v = JSON.parse(await f.text(), (k, x) => {
-        if (
-          ['__proto__', 'constructor', 'prototype'].includes(k) ||
-          (typeof x === 'string' && /[<>]/.test(x))
-        )
-          throw 0
-        return x
-      })
-      if (
-        !['reel-1990-v1', 'reel-1990-v3'].includes(v.version) ||
-        ![1, 2, 3].includes(v.slot) ||
-        !Array.isArray(v.meta.runs) ||
-        !Array.isArray(v.meta.forks) ||
-        !v.meta.forks.every(validState) ||
-        !Array.isArray(v.meta.seen) ||
-        !Number.isFinite(v.meta.xp) ||
-        !v.meta.runs.every(
-          (f) =>
-            f &&
-            typeof f.name === 'string' &&
-            Array.isArray(f.results) &&
-            Array.isArray(f.cast) &&
-            Array.isArray(f.log),
-        ) ||
-        !Array.isArray(v.slots) ||
-        v.slots.length !== 3 ||
-        !v.slots.every((z) => !z || (validState(z.g) && z.forks.every(validState)))
-      )
-        throw 0
-      // Never replace a slot until every imported branch has passed validation.
-      const allStates = [...v.meta.forks, ...v.slots.flatMap((z) => (z ? [z.g, ...z.forks] : []))]
-      if (
-        v.version === 'reel-1990-v3' &&
-        allStates.some((x) => x.version !== 3 || x.port.length !== reel.markets.length)
-      )
-        throw 0
-      if (v.version === 'reel-1990-v1' && allStates.some((x) => x.port.length !== 6)) throw 0
-      if (
-        v.meta.book &&
-        !Object.values(v.meta.book).every(
-          (arr) => Array.isArray(arr) && arr.every((x) => typeof x === 'string'),
-        )
-      )
-        throw 0
-      reel.migrate(v)
-      if (!allStates.every(validCurrentState)) throw 0
-      confirmIt(
-        '导入整份备份',
-        '将替换当前的三卷进度与片库。原版文件和旧版自动存档不受影响。旧持仓收益以导入市值为起点。',
-        () => {
-          if (!restoreData(v)) return
-          reel.saveOk = true
-          reel.meta = v.meta
-          reel.slot = v.slot
-          reel.g = null
-          reel.forks = []
-          main()
-          toast('三卷存档和片库已恢复')
-        },
-        saves,
-      )
+      if (file.size > 32_000_000) return toast('备份超过 32 MB，未替换本地进度')
+      json = await file.text()
     } catch {
-      toast('无法读取这份备份，请选择本游戏导出的 JSON 文件')
+      return toast('无法读取这份备份，请选择本游戏导出的 JSON 文件')
     }
-  }
-  function validState(x) {
-    return (
-      x &&
-      Number.isInteger(x.a) &&
-      x.a >= 0 &&
-      x.a <= 115 &&
-      reel.origins[x.o] &&
-      Array.isArray(x.people) &&
-      x.people.length >= 90 &&
-      x.skills.length === reel.jobs.length &&
-      x.plan.length === 6 &&
-      Array.isArray(x.log) &&
-      Array.isArray(x.items) &&
-      Array.isArray(x.port) &&
-      Array.isArray(x.flash) &&
-      Array.isArray(x.letters) &&
-      Array.isArray(x.medals) &&
-      x.people.every((p, i) => p?.id === i && Array.isArray(p.mem) && typeof p.name === 'string') &&
-      x.plan.every(Number.isFinite) &&
-      x.plan.reduce((a, b) => a + b, 0) === 100 &&
-      x.skills.every(Number.isFinite) &&
-      x.m >= 0 &&
-      x.m < 12 &&
-      x.flags &&
-      x.traits &&
-      (!x.story || Array.isArray(x.story.choices)) &&
-      (!x.done || x.ending?.log?.length > 0) &&
-      Number.isFinite(x.cash) &&
-      typeof x.name === 'string'
+    if (page !== '我的存档') return
+    const { reason, preview } = reel.application.dispatch({ type: 'previewImport', json })
+    if (!preview) return toast(reason)
+    confirmIt(
+      '导入整份备份',
+      '将替换当前三个档位、全部岔路、人生片库和上次使用的档位。旧版自动存档不受影响。<br>导入后依次为 ' +
+        preview.names.map((n) => reel.esc(n || '空白')).join('、') +
+        '。',
+      async () => {
+        const result = reel.application.dispatch({ type: 'import', token: preview.token })
+        if (!result.applied) return toast(result.reason)
+        await reel.application.idle()
+        if (reel.application.status() !== 'saved') {
+          saves()
+          return toast('导入中止，已保留原有进度')
+        }
+        main()
+        toast('三卷存档和片库已恢复')
+      },
+      () => {
+        reel.application.dispatch({ type: 'cancelImport' })
+        saves()
+      },
     )
-  }
-  function validCurrentState(x) {
-    const funds = (n) => Number.isSafeInteger(n) && n >= 0
-    const ledger = (a) => Array.isArray(a) && a.length === reel.markets.length
-    const person = (id) => Number.isInteger(id) && id >= 0 && id < x.people.length
-    const story = (s) =>
-      s &&
-      Array.isArray(s.choices) &&
-      s.choices.length > 0 &&
-      s.choices.every(
-        (c) =>
-          c?.e &&
-          typeof c.l === 'string' &&
-          typeof c.desc === 'string' &&
-          (c.e.who == null || person(c.e.who)) &&
-          (!c.e.learn || reel.jobs[c.e.learn[0]]),
-      )
-    return (
-      Number.isInteger(x.m) &&
-      reel.jobs[x.focus] &&
-      reel.challenges[x.quest] &&
-      (x.job === -1 || reel.jobs[x.job]) &&
-      [x.spouse, x.lover].every((i) => i === -1 || person(i)) &&
-      x.people.every(
-        (p) =>
-          Number.isFinite(reel.close(p)) &&
-          Number.isFinite(p.offset) &&
-          reel.jobs[p.trade] &&
-          (p.link == null || person(p.link)),
-      ) &&
-      Number.isInteger(x.born) &&
-      Number.isInteger(x.generation) &&
-      [0, 1, 2].includes(x.danger) &&
-      funds(x.cash) &&
-      funds(x.debt) &&
-      [x.port, x.basis, x.strategy].every((a) => ledger(a) && a.every(funds)) &&
-      ledger(x.realized) &&
-      x.realized.every(Number.isFinite) &&
-      x.rules &&
-      x.willPlan &&
-      x.habits &&
-      [
-        x.ancestors,
-        x.archive,
-        x.flows,
-        x.agenda,
-        x.mail,
-        x.promises,
-        x.holdings,
-        x.records,
-        x.scars,
-        x.style,
-        x.past,
-        x.season,
-        x.decisions,
-        x.missed,
-        x.visits,
-      ].every(Array.isArray) &&
-      x.holdings.every((b) => funds(b.value) && (b.type === 'property' || reel.stores[b.kind])) &&
-      x.mail.every(
-        (m) => Object.hasOwn(reel.mailInfo, m.type) && person(m.id) && Number.isFinite(m.due),
-      ) &&
-      x.agenda.every(
-        (q) =>
-          Number.isFinite(q.at) &&
-          (q.id == null || person(q.id)) &&
-          (!q.node || reel.nodes[q.node - 1]) &&
-          (!q.story || story(q.story)),
-      ) &&
-      (!x.story || story(x.story))
-    )
-  }
-  function restoreData(v) {
-    if (write('progress', v)) return true
-    toast('本地存储不可用，保留了原有进度。')
-    return false
   }
   function saves() {
-    let can = screenMode === 'game' || screenMode === 'ending'
-    modal(
+    const data = reel.application.backup()
+    componentDialog(
       '我的存档',
-      '<p>' +
-        (reel.saveOk
-          ? '每次行动后自动存档。换设备前，可以把三个档位和片库一起导出。'
-          : '自动存档暂不可用，请立即导出备份。') +
-        '</p>' +
-        [1, 2, 3]
-          .map((i) => {
-            let z = read('slot' + i, null),
-              v = z?.g
-            return (
-              '<div class="item">' +
-              (v
-                ? reel.avatar({ ...v, offset: v.a - (reel.g?.a || 0) }, 53)
-                : reel.propPic('library', 53)) +
-              '<b class="num">' +
-              reel.pad(i) +
-              '</b><div class="fill"><b>' +
-              (z
-                ? reel.esc(v.name) +
-                  ' · ' +
-                  ((v.born || 1990) + v.a) +
-                  ' 年 · ' +
-                  (v.done ? '已落幕' : v.a + ' 岁')
-                : '空白胶卷') +
-              '</b><small>' +
-              (z ? new Date(z.stamp).toLocaleString() : '尚未使用') +
-              '</small></div>' +
-              (i === reel.slot && can ? L('当前') : z ? B('载入', () => loadSlot(i), 'soft') : '') +
-              (can && i !== reel.slot
-                ? B(
-                    '存入',
-                    () => {
-                      let act = () => {
-                        reel.slot = i
-                        save()
-                        saves()
-                      }
-                      z
-                        ? confirmIt('覆盖第 ' + i + ' 卷', '会替换这里的旧进度。', act, saves)
-                        : act()
-                    },
-                    'primary',
-                  )
-                : '') +
-              '</div>'
-            )
+      SavePanel,
+      {
+        data,
+        models:
+          data?.slots.map((item) =>
+            item ? reel.modelId({ f: item.g.f, offset: item.g.a - (reel.g?.a ?? 0) }) : 0,
+          ) ?? [],
+        playing: screenMode === 'game' || screenMode === 'ending',
+        onLoad: loadSlot,
+        onCopy(slot) {
+          protectedAction(() => {
+            const overwrite = !!data.slots[slot - 1]
+            const copy = () => {
+              const result = reel.application.dispatch({ type: 'copy', slot, overwrite })
+              if (!result.applied) return toast(result.reason)
+              saves()
+            }
+            if (overwrite) confirmIt('覆盖第 ' + slot + ' 卷', '会替换这里的旧进度。', copy, saves)
+            else copy()
           })
-          .join('') +
-        hr +
-        '<div class="row">' +
-        B(I('download') + '导出全部', exportData, 'primary') +
-        B(I('upload') + '导入备份（含旧版）', () => $('#file').click(), 'soft') +
-        '</div>' +
-        (!reel.saveOk ? '<p>浏览器禁止本地存储，请导出备份。</p>' : '') +
-        (can
-          ? hr +
-            '<div class="row">' +
-            B('回到标题', main, 'soft') +
-            (reel.forks.length ? B('回到岔路', () => reel.chooseFork(reel.forks), 'soft') : '') +
-            '</div>'
-          : ''),
+        },
+        onImport: () => protectedAction(() => $('#file').click()),
+        onExport: exportData,
+        onTitle: () => protectedAction(main),
+        onForks: () => reel.chooseFork(reel.forks),
+      },
       'archive',
       'small',
     )
   }
-  const freshSlot = () => [1, 2, 3].find((i) => !read('slot' + i, null)) || read('last', 1)
+  const freshSlot = (data) => [1, 2, 3].find((i) => !data.slots[i - 1]) || reel.slot
   function casting(extra = null) {
+    const data = reel.application.backup()
+    if (!data || reel.application.protection()) return protectedAction(() => casting(extra))
     let e = reel.meta.xp,
       seed = reel.random().toString(32).slice(2, 10)
     const unlocked = Math.floor(e / 2)
@@ -590,7 +413,7 @@ export default function installUi(reel) {
       name:
         reel.origins[list[0]][9] + reel.pick(['小满', '向阳', '一鸣', '晓雨', '远', '安安'], seed),
       memory: reel.meta.runs.length ? 1 : 0,
-      choice: freshSlot(),
+      choice: freshSlot(data),
       ...extra,
     }
     frame('', 'cover', 'casting')
@@ -617,7 +440,7 @@ export default function installUi(reel) {
         .map(([title, description]) => [title, description]),
       times: reel.times,
       relics: reel.relics.slice(0, 4 + unlocked),
-      slots: [1, 2, 3].map((i) => '第 ' + i + ' 卷' + (read('slot' + i, null) ? ' · 已用' : '')),
+      slots: [1, 2, 3].map((i) => '第 ' + i + ' 卷' + (data.slots[i - 1] ? ' · 已用' : '')),
       dangers: reel.dangerNames,
       edit(rules, saveRules) {
         componentDialog(
@@ -646,13 +469,14 @@ export default function installUi(reel) {
       toast('先为主角取一个中文、字母或数字名字')
       return
     }
+    const overwrite = !!reel.application.backup()?.slots[choice - 1]
     const act = () => {
-      const result = reel.application.dispatch({ type: 'start', hero: d, slot: choice })
+      const result = reel.application.dispatch({ type: 'start', hero: d, slot: choice, overwrite })
       if (!result.applied) return toast(result.reason)
       reel.sceneKey = ''
       reel.paint(result.alerts)
     }
-    read('slot' + choice, null)
+    overwrite
       ? confirmIt(
           '替换第 ' + choice + ' 卷？',
           '此存档已有一段人生。你也可以取消后改选档位，或先导出备份。',
@@ -681,16 +505,13 @@ export default function installUi(reel) {
     closePanel,
     confirmIt,
     save,
-    persist,
+    protectedAction,
+    retrySave,
     loadSlot,
     main,
     help,
     exportData,
-    validState,
-    validCurrentState,
-    restoreData,
     saves,
-    freshSlot,
     casting,
     tools,
     begin,
@@ -736,12 +557,6 @@ export default function installUi(reel) {
       get: () => tabKey,
       set: (value) => {
         tabKey = value
-      },
-    },
-    draft: {
-      get: () => draft,
-      set: (value) => {
-        draft = value
       },
     },
     rew: {

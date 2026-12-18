@@ -32,8 +32,7 @@ function choose(index: number) {
   <div class="hr"></div>
   <div v-if="covered" class="grid2">
     <button v-for="(label, i) in labels" :key="i" class="soft gameKey" @click="choose(i)">
-      <kbd>{{ i + 1 }}</kbd
-      >{{ label }}
+      <kbd>{{ i + 1 }}</kbd>{{ label }}
     </button>
   </div>
   <button v-else class="primary wide gameSubmit" @click="covered = true">记好了　↵</button>

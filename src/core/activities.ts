@@ -2,58 +2,15 @@ import { type Game, gameFor, gameOutcome, gameTitle } from './minigames.ts'
 import { markers, sites } from './scenes.ts'
 import type { Simulation } from './model.ts'
 
-import { practice, type RewardEffect as Effect } from './practice.ts'
-type Growth = Record<string, number>
-declare module './model.ts' {
-  interface Simulation {
-    randomPal(): { name: string; id: number } | undefined
-    industry(i: number): string
-    place(view?: string): string
-    growthSnapshot(): Growth
-    growthDiff(from: Growth, to: Growth): [string, number, number][]
-    growthLabel(k: string): string
-    growthValue(k: string, n: number, delta: boolean): string
-    apply(e: Effect, name: string): void
-    actionOutcome(e: Effect, name: string): Effect
-    log(name: string, description: string, pic?: string): void
-  }
-}
+import { practice } from './practice.ts'
+import { reward } from './reward.ts'
+
 export type ActivityOperation =
   | { type: 'finishGame'; ref: number; game: Game; won: boolean }
   | { type: 'beachTrip'; ref: number }
   | { type: 'visit'; to: string }
   | { type: 'practice'; ref: number; activity: string; index: number; times: number }
 
-export function reward(
-  engine: Simulation,
-  view: string,
-  name: string,
-  effect: Effect,
-  times: number,
-  fee = 20,
-  verdict = '',
-) {
-  const life = engine.g!
-  if (!Number.isSafeInteger(times) || times < 1) return '请选择活动次数'
-  const energy = fee * times
-  if (life.energy < energy) return '精力不足，进入下一年后恢复'
-  if ((effect.cash ?? 0) * times < -life.cash) return '现金不足'
-  life.view = view
-  life.periodStart ??= engine.growthSnapshot()
-  const before = engine.growthSnapshot()
-  life.energy -= energy
-  for (let i = 0; i < times; i++) engine.apply(engine.actionOutcome(effect, name), name)
-  if (times > 1) name += ' × ' + times
-  const gains = engine
-    .growthDiff(before, engine.growthSnapshot())
-    .filter(([k]) => !['net', 'energy'].includes(k))
-    .map(([k, b, a]) => engine.growthLabel(k) + ' ' + engine.growthValue(k, a - b, true))
-  const description =
-    (verdict ? verdict + '　' : '') + name + '　' + (gains.join('，') || '属性已达上限')
-  engine.log(name, description)
-  life.flash.push(description + '　精力 −' + energy)
-  return null
-}
 export function createExploration(engine: Simulation) {
   let ref = 0
   let observed = engine.g

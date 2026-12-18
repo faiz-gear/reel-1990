@@ -1,4 +1,4 @@
-import type { RewardEffect } from './practice.ts'
+import type { Effect } from './model.ts'
 
 export type Game = 'pairs' | 'circuit' | 'orders' | 'route' | 'flick' | 'memory' | 'change'
 
@@ -25,7 +25,7 @@ export function gameTitle(game: Game, age: number) {
   }[game]
 }
 
-export function gameOutcome(game: Game, age: number, won: boolean): [string, RewardEffect] {
+export function gameOutcome(game: Game, age: number, won: boolean): [string, Effect] {
   switch (game) {
     case 'flick':
       return won ? ['画片翻面了', { joy: 9, eye: 6, fit: 3, flag: 'card' }] : ['差一点', { fit: 2 }]

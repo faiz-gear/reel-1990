@@ -59,6 +59,11 @@ export function sweep(
     nodes = new Set<number>(),
     jobs = new Set<number>(),
     tags = new Set<string>()
+  type Example = { seed: string; age: number; month: number; job: number; retired: boolean }
+  type Occurrence = { count: number; first?: Example }
+  const lateJobs: Record<string, Occurrence> = {}
+  const echo: Occurrence = { count: 0 }
+  const ordinaryTitles = new Set<string>()
   const rows: {
     seed: string
     previousXP: number
@@ -113,6 +118,7 @@ export function sweep(
         },
       })
       const visited = new Set<string>()
+      const visitedNodes = new Set<number>()
       let decisions = 0,
         sample: number | undefined,
         sampleAge: number | undefined
@@ -123,11 +129,38 @@ export function sweep(
           if (story.node || story.pivot) {
             assert(!visited.has(story.title), '剧情重复 ' + story.title)
             visited.add(story.title)
-            if (story.node) nodes.add(story.node)
+            if (story.node) {
+              nodes.add(story.node)
+              ordinaryTitles.add(story.title)
+              visitedNodes.add(story.node)
+            }
             if (story.pivot) pivots.add(story.title)
           }
           titles.add(story.title)
           if (g.age >= 50) late.add(story.title)
+          // Trace titles whose age coverage differed in the original 3.0 sample.
+          const { node, title } = story
+          if (title === '似曾相识的背影') {
+            assert(library.runs[0] && g.age >= 18 && g.age <= 42)
+            echo.count++
+            echo.first ??= { seed, age: g.age, month: g.month, job: g.job, retired: g.retired }
+          }
+          const education = title === '教育 · 一件小事' || (node && node >= 80 && node <= 83)
+          const sport = node && node >= 110 && node <= 113
+          if (education || sport) {
+            // 81 and 111 are delayed follow-ups, even if work changes in the meantime.
+            if (node === 81 || node === 111) assert(visitedNodes.has(node - 1), title)
+            else {
+              assert(!g.retired && g.job === (education ? 0 : 7), title)
+              if (node)
+                assert(education ? g.age >= 22 && g.age <= 66 : g.age >= 18 && g.age <= 62, title)
+            }
+            if (g.age >= 50) {
+              const seen = (lateJobs[title] ??= { count: 0 })
+              seen.count++
+              seen.first ??= { seed, age: g.age, month: g.month, job: g.job, retired: g.retired }
+            }
+          }
           if (story.tag === 'health') incidents++
           decisions++
           const k = pick(story.options, seed + ':respond.' + j)
@@ -230,7 +263,8 @@ export function sweep(
     endingTags: tags.size,
     distinct: titles.size,
     late: late.size,
-    catalogScenes: nodes.size,
+    catalogScenes: ordinaryTitles.size,
+    catalogIds: nodes.size,
     accepted,
     rejected,
     libraryXP: library.xp,
@@ -245,6 +279,9 @@ export function sweep(
       pivots: [...pivots],
       tags: [...tags],
       nodes: [...nodes],
+      ordinaryTitles: [...ordinaryTitles],
+      lateJobs,
+      echo,
     },
   }
 }

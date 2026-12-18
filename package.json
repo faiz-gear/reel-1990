@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node src/core/content.ts && vite build",
     "test": "vitest run --coverage",
-    "browser": "node .agents/skills/verify-reel-1990/scripts/verify.cjs all && node .agents/skills/verify-reel-1990/scripts/verify.cjs all --canvas && node tests/entry.mts && node tests/recovery.mts && node tests/months.mts && node tests/activities.mts && node tests/enterprise.mts",
+    "browser": "node .agents/skills/verify-reel-1990/scripts/verify.cjs all && node .agents/skills/verify-reel-1990/scripts/verify.cjs all --canvas && node tests/entry.mts && node tests/recovery.mts && node tests/months.mts && node tests/activities.mts && node tests/enterprise.mts && node tests/desktop.mts",
     "long": "node tests/long.mts",
     "review": "npm run check && npm run build && npm run browser && npm run long",
     "venues": "node rig/split.cjs",

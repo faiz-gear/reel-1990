@@ -1,3 +1,6 @@
+import { quote, type Order } from './trade.ts'
+import { assetAction, type AssetOperation } from './accounts.ts'
+import { careerView, careerAction, type CareerOperation } from './career.ts'
 import { simulation } from '../simulation.js'
 import { manageMonth, type MonthOperation } from './months.ts'
 import type { Hero, Plot, Progress, Simulation, Snapshot } from './model'
@@ -10,6 +13,7 @@ import {
   isSaveOperation,
 } from './saves.ts'
 export interface Options extends SaveOptions {
+  catalog?: unknown
   content?: Snapshot<Plot[]>
   initial?: Partial<Snapshot<Progress>>
   random?: () => number
@@ -18,11 +22,14 @@ export interface Options extends SaveOptions {
 export type Operation = SaveOperation | Gameplay
 type Gameplay =
   | { type: 'start'; hero: Hero; slot?: number; overwrite?: boolean }
+  | AssetOperation
+  | CareerOperation
   | MonthOperation
   | { type: 'choose'; ref: string; index: number; field?: number }
 
 export function createApplication(options: Options = {}) {
   const engine: Simulation = simulation({
+    catalog: options.catalog,
     content: options.content,
     g: null,
     forks: [],
@@ -33,8 +40,17 @@ export function createApplication(options: Options = {}) {
     random: options.random ?? Math.random,
   })
 
-  const { dispatch, progress, status, idle, ready, backup } = attachApplication(engine, options)
-  return { dispatch, progress, status, idle, ready, backup }
+  const {
+    dispatch,
+    progress,
+    career,
+    quote: previewOrder,
+    status,
+    idle,
+    ready,
+    backup,
+  } = attachApplication(engine, options)
+  return { dispatch, progress, career, quote: previewOrder, status, idle, ready, backup }
 }
 
 // Existing panels share this session during migration. Only a confirmed action commits.
@@ -82,9 +98,25 @@ export function attachApplication(engine: Simulation, options: Options) {
       if (!choice || !Number.isInteger(operation.index)) return '没有这个选项'
       const reason = engine.blocked(choice)
       if (reason) return reason
-      engine.decide(operation.index, operation.field)
+      const field = operation.field
+      if (field !== undefined && (choice.e.edu === 1 || choice.e.edu === 2)) {
+        if (field === 6) return '临床医学需要单独报考'
+        if (!Number.isInteger(field) || !engine.jobs[field]) return '请选择有效专业'
+      }
+      engine.decide(operation.index, field)
       engine.drawDue()
-    } else return manageMonth(engine, operation)
+    } else if (
+      operation.type === 'exam' ||
+      operation.type === 'job' ||
+      operation.type === 'retire' ||
+      operation.type === 'promote' ||
+      operation.type === 'work' ||
+      operation.type === 'project'
+    )
+      return careerAction(engine, operation)
+    else if (operation.type === 'item' || operation.type === 'trade')
+      return assetAction(engine, operation)
+    else return manageMonth(engine, operation)
     return null
   }
 
@@ -114,5 +146,12 @@ export function attachApplication(engine: Simulation, options: Options) {
       preview: saves.preview(),
     }
   }
-  return { dispatch, progress, ...saves, settle }
+  return {
+    dispatch,
+    progress,
+    career: () => careerView(engine),
+    quote: (order: Order) => quote(engine, order),
+    ...saves,
+    settle,
+  }
 }

@@ -1,3 +1,4 @@
+import { settlement } from './core/trade.ts'
 export default function installCapital(reel) {
   // Portfolio is marked to market in yuan. Cost basis is removed pro rata at sale.
   const instruments = [
@@ -15,11 +16,11 @@ export default function installCapital(reel) {
   function costIndex() {
     return 1.014 ** reel.clamp(reel.year() - 2026, 0, 80)
   }
-  function laborRate() {
+  function laborRate(entering = false) {
     return (
       (reel.g.condition?.leave > 0 ? 0.52 : 1) *
       (reel.g.scars.includes('行动受限') && [4, 7, 11].includes(reel.g.job) ? 0.67 : 1) *
-      (reel.g.track >= 0 ? 1 + Math.min(0.36, (reel.g.trackXP || 0) * 0.025) : 1)
+      (!entering && reel.g.track >= 0 ? 1 + Math.min(0.36, (reel.g.trackXP || 0) * 0.025) : 1)
     )
   }
   function market(i, a = reel.g.a) {
@@ -94,19 +95,13 @@ export default function installCapital(reel) {
       x > (buy ? reel.g.cash : reel.g.port[i])
     )
       return false
-    if (buy) {
-      reel.g.cash -= x
-      reel.g.port[i] += x
-      reel.g.basis[i] += x
-      reel.g.invested += x
-    } else {
-      let basis = reel.R((reel.g.basis[i] * x) / reel.g.port[i])
-      reel.g.cash += x
-      reel.g.realized[i] += x - basis
-      reel.g.basis[i] -= basis
-      reel.g.port[i] -= x
-      if (reel.g.port[i] === 0 && reel.g.rounding) reel.g.rounding[i] = 0
-    }
+    const next = settlement(reel.g, { index: i, buy, amount: x })
+    reel.g.cash = next.cash
+    reel.g.port[i] = next.value
+    reel.g.basis[i] = next.cost
+    reel.g.realized[i] += next.profit
+    if (buy) reel.g.invested += x
+    else if (!next.value && reel.g.rounding) reel.g.rounding[i] = 0
     reel.g.flows.unshift([
       reel.idate(),
       reel.markets[i],

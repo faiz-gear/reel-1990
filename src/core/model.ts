@@ -1,3 +1,5 @@
+import type { Accounts } from './accounts'
+import type { Employment } from './career'
 export type Ability = 'iq' | 'fit' | 'art' | 'eq' | 'will' | 'cha' | 'eye'
 export type Stat =
   | Ability
@@ -516,7 +518,7 @@ export interface Progress {
 
 export type Snapshot<T> = T extends object ? { readonly [K in keyof T]: Snapshot<T[K]> } : T
 
-export interface Simulation extends Progress {
+export interface Simulation extends Progress, Employment, Accounts {
   origins: unknown[]
   gifts: unknown[]
   times: number[]

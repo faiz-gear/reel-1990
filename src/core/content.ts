@@ -1,3 +1,4 @@
+import './catalog.ts'
 import { z } from 'zod'
 import { plots } from '../content/plots.ts'
 import type { Plot, Snapshot } from './model'

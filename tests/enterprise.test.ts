@@ -414,3 +414,161 @@ it('购房首付三成，出售不冲抵债务，还款时一并冲抵旧债；�
   })
   expect(app.dispatch({ type: 'move', city: '上海' }).applied).toBe(false)
 })
+
+it('核对伴侣条件、抚育间隔与收养。达到学龄后可支持志向，未成年不得接班', () => {
+  const g = life({ a: 28, cash: 2000000 })
+  const single = createApplication({ initial: { g } })
+  expect(single.dispatch({ type: 'welcome', kind: '出生' }).applied).toBe(false)
+  const app = createApplication({
+    initial: {
+      g: {
+        ...g,
+        spouse: 2,
+        people: g.people.map((p) => (p.id === 2 ? { ...p, bond: 95, trust: 85, respect: 77 } : p)),
+      },
+    },
+  })
+  expect(app.dispatch({ type: 'welcome', kind: '出生' }).progress.g!.people.at(-1)).toMatchObject({
+    parent: 2,
+    kid: true,
+    offset: -28,
+  })
+  expect(app.dispatch({ type: 'welcome', kind: '出生' }).applied).toBe(false)
+  expect(app.dispatch({ type: 'welcome', kind: '重组家庭' }).applied).toBe(false)
+  const adopted = app.dispatch({ type: 'welcome', kind: '收养' }).progress.g!
+  expect(adopted.people.at(-1)).toMatchObject({ offset: -23 })
+  expect(adopted.energy).toBe(60)
+  const id = adopted.people.at(-1)!.id
+  const year = createApplication({ initial: { g: { ...adopted, a: 29, retired: true } } })
+  expect(
+    year.dispatch({ type: 'relationship', id, action: 'support' }).progress.g!.people[id].guided,
+  ).toBe(true)
+  expect(year.dispatch({ type: 'will', heir: 2 }).applied).toBe(false)
+  expect(year.dispatch({ type: 'will', heir: id, split: 'prefer', charity: 10 }).applied).toBe(true)
+  expect(year.dispatch({ type: 'inherit', id, slot: 2 }).applied).toBe(false)
+  expect(year.progress().slot).toBe(1)
+})
+
+it('2050 年 5 月传承，重载仍是第二档 32 岁，父母结局与阅历留在原处', async () => {
+  const { handover } = await import('./household')
+  const sample = handover()
+  const original = sample.backup()!
+  const id = original.slots[0]!.g.willPlan.heir
+  let saved = original
+  const storage = {
+    async read() {
+      return saved
+    },
+    async write(data: typeof original) {
+      saved = data
+    },
+  }
+  const app = createApplication({ storage })
+  await app.ready
+  expect(app.status()).toBe('saved')
+  expect(app.dispatch({ type: 'inherit', id, slot: 1, overwrite: true }).applied).toBe(false)
+  expect(app.dispatch({ type: 'inherit', id, slot: 2 }).applied).toBe(true)
+  await app.idle()
+  const cold = createApplication({ storage })
+  await cold.ready
+  expect(cold.status()).toBe('saved')
+  const { slot, g, meta, forks } = cold.progress()
+  expect(slot).toBe(2)
+  expect(g).toMatchObject({
+    generation: 2,
+    born: 2018,
+    a: 32,
+    m: 4,
+    job: 3,
+    cash: 5468000,
+    ancestors: [{ name: '李夏', part: 5400000 }],
+  })
+  expect(g!.people[g!.spouse].role).toBe('伴侣')
+  expect(forks).toHaveLength(1)
+  expect(forks[0].story!.t).toBe('钥匙还在这里')
+  expect(meta.xp).toBe(original.meta.xp)
+  expect(cold.backup()!.slots[0]!.g.ending).toEqual(original.slots[0]!.g.ending)
+})
+
+it('家族跨五代，每次交棒以当月为准，家长、祖辈记录与份额不串档', async () => {
+  const { endingAt } = await import('./household')
+  let g: Snapshot<Life> = life({ a: 29, m: 8 })
+  for (let generation = 2; generation <= 5; generation++) {
+    const parents = createApplication({
+      initial: {
+        g: {
+          ...g,
+          spouse: 2,
+          story: null,
+          energy: 100,
+          people: g.people.map((p) =>
+            p.id === 2 ? { ...p, bond: 95, trust: 85, respect: 77 } : p,
+          ),
+        },
+      },
+    })
+    const birth = parents.dispatch({ type: 'welcome', kind: '出生' }).progress.g!
+    const id = birth.people.at(-1)!.id
+    const school = createApplication({
+      initial: {
+        g: {
+          ...birth,
+          a: 58,
+          cash: 2000000,
+          spouse: -1,
+          people: birth.people.map((p) => (p.id === id ? { ...p, savings: 65000, path: 78 } : p)),
+        },
+      },
+    })
+    const app = endingAt(
+      school.dispatch({ type: 'will', heir: id, split: 'prefer', charity: 10 }).progress.g!,
+    )
+    const next = app.dispatch({ type: 'inherit', id, slot: 2 }).progress.g!
+    expect(next).toMatchObject({ generation, a: 29, m: 8, cash: 1865000, born: g.born + 29 })
+    expect(next.people[0]).toMatchObject({ gone: true, name: g.name, role: '上一代', offset: 29 })
+    expect(next.people[1].role).toBe('家长')
+    expect(next.ancestors).toHaveLength(generation - 1)
+    expect(next.ancestors.at(-1)!.part).toBe(1800000)
+    expect(next.people.every((p, i) => p.id === i)).toBe(true)
+    g = next
+  }
+})
+
+it('退休可交棒四分之一，离世先扣债与伴侣份额，公益款后优先用持股权益抵扣接班人现金', async () => {
+  const { handover, endingAt } = await import('./household')
+  const base = handover().progress().g!
+  const g = {
+    ...base,
+    done: false,
+    ending: undefined,
+    spouse: 2,
+    flags: { shared: true },
+    premarital: 2000000,
+    debt: 100000,
+    cash: 6000000,
+    holdings: [
+      {
+        name: '合资',
+        value: 300000,
+        kind: 1,
+        stage: 1,
+        auto: false,
+        partnerShare: 1 / 3,
+        rate: 0.007,
+      },
+    ],
+  }
+  const app = createApplication({ initial: { g } })
+  const op = { type: 'inherit', id: g.willPlan.heir, slot: 2 } as const
+  expect(app.dispatch(op).applied).toBe(false)
+  expect(app.dispatch({ type: 'retire' }).applied).toBe(true)
+  expect(app.family()!.children[0]).toMatchObject({ part: 1125000, charity: 0 })
+  expect(app.dispatch(op).progress.g).toMatchObject({ cash: 1093000, holdings: g.holdings })
+  const estate = endingAt(g)
+  expect(estate.family()!.children[0]).toMatchObject({
+    common: 2000000,
+    part: 2700000,
+    charity: 400000,
+  })
+  expect(estate.dispatch(op).progress.g).toMatchObject({ cash: 2668000, holdings: g.holdings })
+})

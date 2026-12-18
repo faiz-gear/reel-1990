@@ -1,3 +1,4 @@
+import { familyView, familyAction, type FamilyOperation } from './household.ts'
 import { manageBusiness, type BusinessOperation } from './business.ts'
 import { quote, type Order } from './trade.ts'
 import { accountView, assetAction, type AssetOperation } from './accounts.ts'
@@ -27,6 +28,7 @@ type Gameplay =
   | { type: 'start'; hero: Hero; slot?: number; overwrite?: boolean }
   | AssetOperation
   | BusinessOperation
+  | FamilyOperation
   | CareerOperation
   | MonthOperation
   | { type: 'choose'; ref: string; index: number; field?: number }
@@ -52,6 +54,7 @@ export function createApplication(options: Options = {}) {
     ready,
     backup,
     career,
+    family,
     accounts,
     quote: previewOrder,
     scene,
@@ -65,6 +68,7 @@ export function createApplication(options: Options = {}) {
     ready,
     backup,
     career,
+    family,
     accounts,
     quote: previewOrder,
     scene,
@@ -159,6 +163,16 @@ export function attachApplication(engine: Simulation, options: Options) {
       operation.type === 'sellStore'
     )
       return manageBusiness(engine, operation)
+    else if (operation.type === 'inherit') {
+      if (!engine.g || operation.slot === engine.slot) return '请选择其他档位，保留上一代'
+      const reason = saves.replace(operation.slot, operation.overwrite)
+      if (reason) return reason
+      if (!engine.inherit(operation.id)) return '退休或离世后才能由成年子女接班'
+      engine.g.runid = saves.uniqueId(engine.g.runid)
+      engine.forks[0].runid = engine.g.runid
+      engine.slot = operation.slot
+    } else if (operation.type === 'welcome' || operation.type === 'will')
+      return familyAction(engine, operation)
     else return manageMonth(engine, operation)
     return null
   }
@@ -194,6 +208,7 @@ export function attachApplication(engine: Simulation, options: Options) {
   return {
     dispatch,
     progress,
+    family: () => familyView(engine),
     accounts: () => accountView(engine),
     career: () => careerView(engine),
     quote: (order: Order) => quote(engine, order),

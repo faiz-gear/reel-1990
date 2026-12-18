@@ -1,3 +1,4 @@
+import type { SaveStatus } from '../core/saves'
 import { createApp, type App, type Component } from 'vue'
 import { createPinia, defineStore } from 'pinia'
 
@@ -13,6 +14,7 @@ export const useProjection = defineStore('projection', {
       jobReady: true,
     },
     sound: false,
+    saveStatus: 'reading' as SaveStatus,
   }),
 })
 

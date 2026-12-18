@@ -698,7 +698,7 @@ export default function installStory(reel) {
       reel.tickWorld()
       if (reel.g.story || reel.g.done || reel.urgentMail()) break
     }
-    check()
+    if (!reel.g.done) check()
     reel.finishPeriod(tally)
   }
   function check() {

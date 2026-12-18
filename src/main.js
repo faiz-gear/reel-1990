@@ -1,3 +1,5 @@
+import SaveStatus from './components/SaveStatus.vue'
+import { indexedDBStorage } from './indexedDB.ts'
 import { createViews } from './components/mount.ts'
 import { Application, Container, Sprite, Texture, isWebGLSupported } from 'pixi.js'
 import { ART, IC } from 'virtual:reel-assets'
@@ -25,7 +27,23 @@ Object.assign(reel, {
   ...createViews(),
 })
 screens(reel)
-reel.meta = reel.read('meta', reel.meta)
-reel.application = attachApplication(reel, { save: reel.persist })
-reel.main()
-reel.launch().catch((error) => console.error('渲染初始化失败', error))
+reel.mount('#save-status', SaveStatus, { onRetry: reel.retrySave, onExport: reel.exportData })
+reel.application = attachApplication(reel, {
+  storage: indexedDBStorage(),
+  onStatus(status) {
+    reel.projection.saveStatus = status
+    reel.saveOk = status !== 'unsaved'
+    if (!reel.saveOk) reel.cancelAuto()
+    reel.$('#root').classList.toggle('unsafeSave', !reel.saveOk)
+    reel.$('#overlay').inert = status === 'importing'
+  },
+})
+reel.application.ready.then(() => {
+  reel.main()
+  reel.launch().catch((error) => console.error('渲染初始化失败', error))
+})
+window.addEventListener('beforeunload', (event) => {
+  if (!['saving', 'unsaved', 'importing'].includes(reel.application.status())) return
+  event.preventDefault()
+  event.returnValue = true
+})

@@ -541,45 +541,6 @@ export default function installJournal(reel) {
       reel.library,
     )
   }
-  function bio(v) {
-    let s = v.summary
-    if (!s) return ''
-    return (
-      '<h3>' +
-      v.born +
-      ' — ' +
-      v.year +
-      ' · ' +
-      v.age +
-      ' 岁</h3><p>' +
-      v.cause +
-      '。这一生现金最多时有 ' +
-      reel.yuan(s.peak) +
-      '。' +
-      (s.people.length ? '你记得最深的，是和' + s.people[0].split(' · ')[0] + '的那些事。' : '') +
-      (s.wins + s.losses
-        ? '面对有风险的选择，你有 ' + s.wins + ' 次如愿，' + s.losses + ' 次受挫。'
-        : '') +
-      (s.styles?.length ? '一路上积累了「' + s.styles.slice(-3).join('」「') + '」等印记。' : '') +
-      '</p>' +
-      [
-        ['重要的决定', s.choices.map((a) => a.filter(Boolean).join(' · '))],
-        ['留下记忆的人', s.people],
-        ['因你而改变的人', s.given],
-        ['错过的约定', s.missed],
-      ]
-        .map(([n, a]) =>
-          a.length
-            ? '<details class="why"><summary>' +
-              n +
-              '</summary><p>' +
-              a.join('<br>') +
-              '</p></details>'
-            : '',
-        )
-        .join('')
-    )
-  }
   function prepare() {
     let s = reel.g.story
     if (!s || s.back) return
@@ -655,7 +616,6 @@ export default function installJournal(reel) {
     personalExtra,
     familyDesk,
     collections,
-    bio,
     prepare,
   })
 }

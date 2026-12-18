@@ -379,109 +379,6 @@ export default function installStudio(reel) {
     )
   }
 
-  function balanceChart(f) {
-    const costs = [
-      ['工资或退休金', f.w],
-      ['家里补贴', f.hand],
-      ['副业与版税', f.side + f.roy],
-      ['经营损益', f.biz],
-      ['生活开支', -f.living],
-      ['自动还款', -f.pay],
-      ['当月利息', -f.interest],
-    ]
-    const scale = Math.max(1, ...costs.map((c) => Math.abs(c[1])))
-    const rows = costs
-      .map(
-        ([t, v]) =>
-          '<div class="breakdown"><span>' +
-          t +
-          '</span><div>' +
-          reel.bar((100 * Math.abs(v)) / scale, v < 0 ? 'bad' : '') +
-          '</div><b class="' +
-          (v < 0 ? 'deficit' : '') +
-          '">' +
-          reel.sign(v) +
-          '</b></div>',
-      )
-      .join('')
-    let pts = [...(reel.g.wealth || []).slice(-11), [reel.g.a, reel.R(reel.total())]]
-    const first = pts[0][0] + reel.g.born,
-      end = reel.g.a + reel.g.born
-    let chart =
-      '<div class="noGraph">' +
-      propPic('asset', 112) +
-      '<small>跨年后开始记录资产变化</small></div>'
-    if (pts.length > 1) {
-      const hi = Math.max(1, ...pts.map((p) => p[1])),
-        lo = Math.min(0, ...pts.map((p) => p[1])),
-        mapY = (v) => 143 - ((v - lo) * 118) / (hi - lo)
-      const seq = pts.map(([, v], i) => [13 + (i * 300) / (pts.length - 1), mapY(v)])
-      const path = seq.map((p) => p.join(' ')).join(' L')
-      const prefix =
-        '<defs><linearGradient id="wash" x2="0" y2="1"><stop stop-color="#419177" stop-opacity=".46"/><stop offset="1" stop-color="#5a9a6d" stop-opacity=".05"/></linearGradient></defs>'
-      chart =
-        '<svg class="balance" role="img" aria-label="净资产变化" width="100%" viewBox="0 0 326 177">' +
-        prefix +
-        [25, 64, 103, 143]
-          .map((y) => '<path d="M13 ' + y + 'H313" stroke="#cbbda2" stroke-dasharray="3 4"/>')
-          .join('') +
-        '<path d="M13 143 L' +
-        path +
-        ' L313 143Z" fill="url(#wash)"/><path d="M13 ' +
-        mapY(0) +
-        'H313" stroke="#ac8055" opacity=".7"/><path d="M' +
-        path +
-        '" fill="none" stroke="#227766" stroke-width="3"/>' +
-        seq
-          .map(
-            ([x, y], i) =>
-              '<g data-id="' +
-              i +
-              '" tabindex="0" aria-label="' +
-              (reel.g.born + pts[i][0]) +
-              '年 ' +
-              reel.yuan(pts[i][1]) +
-              '"><circle cx="' +
-              x +
-              '" cy="' +
-              y +
-              '" r="4" fill="#fff4c8" stroke="#226254" stroke-width="2"/><rect x="' +
-              (x - 13) +
-              '" y="4" width="26" height="144" fill="transparent"/></g>',
-          )
-          .join('') +
-        '<text x="0" y="171">' +
-        first +
-        '</text><text x="326" y="171" text-anchor="end">' +
-        end +
-        '</text></svg>'
-      queueMicrotask(() => {
-        let label = reel.$('#chartValue')
-        if (!label) return
-        const at = (i) =>
-          (label.textContent = reel.g.born + pts[i][0] + ' 年　' + reel.yuan(pts[i][1]))
-        reel.$$('.balance g').forEach((el, i) => {
-          el.onfocus = el.onmouseenter = () => at(i)
-          el.onblur = el.onmouseleave = () => at(pts.length - 1)
-        })
-      })
-    }
-    return (
-      '<div class="ledger"><div><div class="row spread"><b>预计每月结余</b><b class="' +
-      (f.net < 0 ? 'deficit' : '') +
-      '">' +
-      reel.yuan(f.net) +
-      '</b></div>' +
-      rows +
-      '</div><div><b>净资产走势</b><small id="chartValue">' +
-      end +
-      ' 年　' +
-      reel.yuan(reel.total()) +
-      '</small>' +
-      chart +
-      '</div></div>'
-    )
-  }
   function memoryLine(s) {
     let x = s.replace(/\s*·\s*\d+$/, '')
     if (x === '聊聊近况') return '坐在一起说了好久的话'
@@ -660,148 +557,7 @@ export default function installStudio(reel) {
     book.onscroll = update
     update()
   }
-  function applicantPay(i) {
-    if (reel.g.a < 18 || reel.enrolled()) return ''
-    const ongoing = reel.g.job === i && !reel.g.retired
-    return (
-      '<div class="moneyLead"><small>' +
-      (ongoing ? '在职月薪' : '起薪 / 月') +
-      '</small><b>' +
-      reel.yuan(ongoing ? reel.wage() : reel.salary(i, 0)) +
-      '</b></div>'
-    )
-  }
-  function recruiting() {
-    let filter = reel.$('#hirable')
-    if (!filter) return
-    const rows = reel.$$('.listing .item')
-    filter.checked = prefs.jobReady ?? true
-    filter.onchange = () => {
-      prefs.jobReady = filter.checked
-      rows.forEach((v) => {
-        v.hidden = filter.checked && v.dataset.ready !== 'true'
-      })
-      reel.$('#emptyJobs').hidden = rows.some((v) => !v.hidden)
-      sheetMoved()
-    }
-    filter.onchange()
-  }
-
-  const vocationalArt = [
-    'book',
-    'guitar',
-    'asset',
-    'pc',
-    'radio',
-    'gift',
-    'heart',
-    'bike',
-    'log',
-    'camera',
-    'self',
-    'sprout',
-    'wallet',
-    'plan',
-  ]
-  function careerDream(index = reel.g.focus) {
-    const j = reel.jobs[index],
-      ladder = j[2].split('|')
-    const target = index === reel.g.focus,
-      role = ladder[ladder.length - 1]
-    reel.modal(
-      '长大以后',
-      '<div class="ambition"><div class="fieldGrid">' +
-        reel.jobs
-          .map((entry, i) =>
-            reel.B(
-              propPic(vocationalArt[i], 40) + entry[0],
-              () => careerDream(i),
-              index === i ? 'active' : '',
-            ),
-          )
-          .join('') +
-        '</div><div class="wish"><div class="row spread">' +
-        reel.L('职业想象 · ' + j[0], 'green') +
-        reel.L(['从实践入行', '专科起步', '本科起步', '医学专业'][j[5]]) +
-        '</div>' +
-        propPic(vocationalArt[index], 104) +
-        '<h3>假如我成为' +
-        role +
-        '</h3><p>' +
-        j[3] +
-        '。</p><small>' +
-        (index === 6
-          ? '18 岁报考临床医学，学满五年。'
-          : reel.assessments[index]
-            ? '须通过' + reel.assessments[index] + '。'
-            : '') +
-        (reel.entrancePoints[index]
-          ? ' 对口入门需 ' + reel.entrancePoints[index] + ' 点技能。'
-          : ' 可从基础岗学起。') +
-        '</small><div class="ladder">' +
-        ladder.map((x, i) => '<span><b>' + reel.pad(i + 1) + '</b>' + x + '</span>').join('') +
-        '</div>' +
-        reel.B(
-          (target ? '正在练习' : '选择专长') + ' · ' + j[0],
-          () => {
-            reel.g.focus = index
-            reel.update('已选专长 · ' + j[0])
-          },
-          target ? 'soft wide' : 'primary wide',
-          target,
-        ) +
-        '</div></div><small>在生活计划里留时间练习专长。满 18 岁后，回到这里求职或创业。</small>',
-      'briefcase-business',
-      'big',
-    )
-  }
-  const possessions = ['radio', 'bike', 'pc', 'guitar', 'camera']
-  function allowance(f) {
-    let list = reel.goods
-      .map((z, i) => [z, i])
-      .filter(([[, , a], i]) => !reel.g.items.includes(i) && a < 18)
-    let row = list.find(([[, , a]]) => a >= reel.g.a) || list.at(-1) || null
-    let next = row?.[0]
-    return (
-      '<div class="personal changeJar">' +
-      propPic('asset', 110) +
-      '<div class="fill"><small>手头的零花钱</small><h3>' +
-      reel.yuan(reel.g.cash) +
-      '</h3><div>' +
-      (reel.g.a < 6
-        ? '满 6 岁后，每月会有家里给的零花钱。'
-        : '家里每月补贴 ' +
-          reel.yuan(f.hand) +
-          (reel.g.a < 16
-            ? '　·　16 岁起可以尝试副业。'
-            : '　·　副业和版税 ' + reel.yuan(f.side + f.roy))) +
-      '</div></div></div>' +
-      (next
-        ? '<div class="note mission">' +
-          propPic(possessions[row[1]] || 'gift', 73) +
-          '<div class="fill"><b>' +
-          next[0] +
-          '　' +
-          reel.yuan(next[1]) +
-          '</b>' +
-          reel.bar((reel.g.cash / next[1]) * 100) +
-          '<small>' +
-          next[2] +
-          ' 岁可以置办，' +
-          (reel.g.cash >= next[1]
-            ? '已经攒够了。'
-            : '还差 ' + reel.yuan(next[1] - reel.g.cash) + '。') +
-          '</small></div>' +
-          reel.B('去小卖部', () => reel.panel('shop'), 'soft') +
-          '</div>'
-        : '') +
-      '<small>每月结余 ' +
-      reel.yuan(f.net) +
-      '　·　负债 ' +
-      reel.yuan(reel.g.debt) +
-      '　·　满 18 岁解锁房产和投资。</small>'
-    )
-  }
+  const vocationalArt = reel.requirements.map((j) => j.icon)
   function drizzle(k, w) {
     if (!prefs.motion || !reel.stage.outdoors.includes(k) || w !== 'cloud-rain') return ''
     return (
@@ -838,7 +594,6 @@ export default function installStudio(reel) {
     planColors,
     ribbon,
     planView,
-    balanceChart,
     memoryLine,
     openStory,
     toggleStory,
@@ -851,12 +606,7 @@ export default function installStudio(reel) {
     recentChanges,
     measureLife,
     markOpening,
-    applicantPay,
-    recruiting,
     vocationalArt,
-    careerDream,
-    possessions,
-    allowance,
     drizzle,
   })
   Object.defineProperties(reel, {

@@ -1,12 +1,12 @@
 export default function installEngine(reel) {
+  const { items, requirements } = reel
   const origin = () => reel.origins[reel.g.o],
     idate = () => reel.year() + '年' + (reel.g.m + 1) + '月',
     homeTown = () => origin()[1].split(' · ')[1],
     cap = () =>
       100 +
       (reel.g.flags?.lux10 ? 20 : 0) +
-      (reel.g.items.includes(1) ? 10 : 0) +
-      (reel.g.items.includes(5) ? 20 : 0) +
+      reel.g.items.reduce((total, j) => total + (items[j].energy || 0), 0) +
       (reel.g.gift === 8 ? 25 : 0)
   const close = (p) => reel.R(p.bond * 0.56 + p.trust * 0.3 + p.respect * 0.14),
     bond = (p) =>
@@ -85,8 +85,7 @@ export default function installEngine(reel) {
         ? 1.3
         : 1
     if (reel.g.style?.includes('书房') && [0, 8].includes(i)) bonus += 0.4
-    if (reel.g.items.some((j) => [[1], [], [3], [1], [9, 13], [], [], [4, 5]][j].includes(i)))
-      bonus += 0.55
+    if (reel.g.items.some((j) => items[j].skills?.includes(i))) bonus += 0.55
     return bonus
   }
   function learn(i, x) {
@@ -125,14 +124,12 @@ export default function installEngine(reel) {
       (reel.g.edu && reel.g.edu !== 3 && field >= 0 ? ' · ' + reel.industry(field) : '')
     )
   }
-  const entrancePoints = [32, 16, 0, 16, 0, 0, 32, 16, 16, 12, 16, 6, 32, 16]
-  const assessments = { 0: '试讲', 10: '招录笔试', 12: '账务实操' }
   function entryRule(i) {
     const field = degreeField(),
       level = reel.jobs[i][5],
-      retrain = (i === 12 || i === 0) && field !== i,
-      points = retrain ? 60 : entrancePoints[i],
-      test = assessments[i],
+      retrain = field !== i && requirements[i].retrain,
+      points = retrain || requirements[i].points,
+      test = requirements[i].exam,
       missing = []
     if (reel.g.a < 18) missing.push('满 18 岁')
     if (enrolled()) missing.push('毕业后可申请')
@@ -510,20 +507,22 @@ export default function installEngine(reel) {
   function wage() {
     if (reel.g.retired) return reel.g.pension || 0
     if (reel.g.job < 0) return 0
-    if (reel.g.flags.unpaid > reel.stamp()) return 0
-    return reel.R(
-      salary(reel.g.job, reel.g.level) * (reel.g.flags.exclusive > reel.stamp() ? 1.25 : 1),
-    )
+    return contractPay(reel.g.job, reel.g.level)
   }
-  function salary(i, level) {
+  const entrySalary = (i) => contractPay(i, 0, true)
+  function contractPay(i, level, entering = false) {
+    if (reel.g.flags.unpaid > reel.stamp()) return 0
+    return reel.R(salary(i, level, entering) * (reel.g.flags.exclusive > reel.stamp() ? 1.25 : 1))
+  }
+  function salary(i, level, entering = false) {
     return reel.R(
       reel.costIndex() *
-        reel.laborRate() *
+        reel.laborRate(entering) *
         (2050 + Math.min(18, reel.g.a - 18) * 160) *
         reel.jobs[i][4] *
         [1, 1.48, 2.24, 3.33][level] *
         (1 + reel.g.skills[i] / 480) *
-        (reel.g.plan[0] < 25 ? 0.72 : 1) *
+        (!entering && reel.g.plan[0] < 25 ? 0.72 : 1) *
         cityRate() *
         cycle(i),
     )
@@ -591,7 +590,7 @@ export default function installEngine(reel) {
                   : reel.g.flags.sharehome
                     ? 160
                     : 380 * cityRate())) +
-            (reel.g.items.includes(5) ? 480 : 0) +
+            reel.g.items.reduce((total, j) => total + (items[j].maintenance || 0), 0) +
             reel.g.people.filter((p) => p.kid && !p.gone && a + p.offset < 20).length * 680 +
             (reel.g.spouse >= 0 ? -190 : 0)) +
           reel.carrying(),
@@ -602,7 +601,7 @@ export default function installEngine(reel) {
           : reel.R(
               (reel.g.plan[2] / 10) *
                 (65 + reel.g.skills[reel.g.focus] * 3.35) *
-                (reel.g.items.includes(2) ? 1.45 : 1),
+                reel.g.items.reduce((scale, j) => scale * (items[j].side || 1), 1),
             ),
       hand =
         a < 6
@@ -798,8 +797,7 @@ export default function installEngine(reel) {
     remember,
     degreeField,
     degreeLabel,
-    entrancePoints,
-    assessments,
+
     entryRule,
     changeJob,
     personalities,
@@ -808,6 +806,7 @@ export default function installEngine(reel) {
     start,
     place,
     growPeople,
+    entrySalary,
     wage,
     salary,
     cityRate,

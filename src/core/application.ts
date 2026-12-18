@@ -1,3 +1,8 @@
+import { familyView, familyAction, type FamilyOperation } from './household.ts'
+import { manageBusiness, type BusinessOperation } from './business.ts'
+import { quote, type Order } from './trade.ts'
+import { accountView, assetAction, type AssetOperation } from './accounts.ts'
+import { careerView, careerAction, type CareerOperation } from './career.ts'
 import { createExploration, type ActivityOperation } from './activities.ts'
 import { simulation } from '../simulation.js'
 import { manageMonth, type MonthOperation } from './months.ts'
@@ -11,6 +16,7 @@ import {
   isSaveOperation,
 } from './saves.ts'
 export interface Options extends SaveOptions {
+  catalog?: unknown
   content?: Snapshot<Plot[]>
   initial?: Partial<Snapshot<Progress>>
   random?: () => number
@@ -20,11 +26,16 @@ export type Operation = SaveOperation | Gameplay
 type Gameplay =
   | ActivityOperation
   | { type: 'start'; hero: Hero; slot?: number; overwrite?: boolean }
+  | AssetOperation
+  | BusinessOperation
+  | FamilyOperation
+  | CareerOperation
   | MonthOperation
   | { type: 'choose'; ref: string; index: number; field?: number }
 
 export function createApplication(options: Options = {}) {
   const engine: Simulation = simulation({
+    catalog: options.catalog,
     content: options.content,
     g: null,
     forks: [],
@@ -35,9 +46,34 @@ export function createApplication(options: Options = {}) {
     random: options.random ?? Math.random,
   })
 
-  const { dispatch, progress, status, idle, ready, backup, scene, practiceMenu } =
-    attachApplication(engine, options)
-  return { dispatch, progress, status, idle, ready, backup, scene, practiceMenu }
+  const {
+    dispatch,
+    progress,
+    status,
+    idle,
+    ready,
+    backup,
+    career,
+    family,
+    accounts,
+    quote: previewOrder,
+    scene,
+    practiceMenu,
+  } = attachApplication(engine, options)
+  return {
+    dispatch,
+    progress,
+    status,
+    idle,
+    ready,
+    backup,
+    career,
+    family,
+    accounts,
+    quote: previewOrder,
+    scene,
+    practiceMenu,
+  }
 }
 
 // Existing panels share this session during migration. Only a confirmed action commits.
@@ -93,9 +129,51 @@ export function attachApplication(engine: Simulation, options: Options) {
       if (!choice || !Number.isInteger(operation.index)) return '没有这个选项'
       const reason = engine.blocked(choice)
       if (reason) return reason
-      engine.decide(operation.index, operation.field)
+      const field = operation.field
+      if (field !== undefined && (choice.e.edu === 1 || choice.e.edu === 2)) {
+        if (field === 6) return '临床医学需要单独报考'
+        if (!Number.isInteger(field) || !engine.jobs[field]) return '请选择有效专业'
+      }
+      engine.decide(operation.index, field)
       engine.drawDue()
-    } else return manageMonth(engine, operation)
+    } else if (
+      operation.type === 'exam' ||
+      operation.type === 'job' ||
+      operation.type === 'retire' ||
+      operation.type === 'promote' ||
+      operation.type === 'work' ||
+      operation.type === 'project'
+    )
+      return careerAction(engine, operation)
+    else if (
+      operation.type === 'move' ||
+      operation.type === 'housing' ||
+      operation.type === 'repay' ||
+      operation.type === 'strategy' ||
+      operation.type === 'item' ||
+      operation.type === 'trade'
+    )
+      return assetAction(engine, operation)
+    else if (
+      operation.type === 'holding' ||
+      operation.type === 'lifestyle' ||
+      operation.type === 'branch' ||
+      operation.type === 'store' ||
+      operation.type === 'manage' ||
+      operation.type === 'sellStore'
+    )
+      return manageBusiness(engine, operation)
+    else if (operation.type === 'inherit') {
+      if (!engine.g || operation.slot === engine.slot) return '请选择其他档位，保留上一代'
+      const reason = saves.replace(operation.slot, operation.overwrite)
+      if (reason) return reason
+      if (!engine.inherit(operation.id)) return '退休或离世后才能由成年子女接班'
+      engine.g.runid = saves.uniqueId(engine.g.runid)
+      engine.forks[0].runid = engine.g.runid
+      engine.slot = operation.slot
+    } else if (operation.type === 'welcome' || operation.type === 'will')
+      return familyAction(engine, operation)
+    else return manageMonth(engine, operation)
     return null
   }
 
@@ -130,6 +208,10 @@ export function attachApplication(engine: Simulation, options: Options) {
   return {
     dispatch,
     progress,
+    family: () => familyView(engine),
+    accounts: () => accountView(engine),
+    career: () => careerView(engine),
+    quote: (order: Order) => quote(engine, order),
     ...saves,
     settle,
     scene: () => freeze(exploration.scene()),

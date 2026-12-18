@@ -279,46 +279,6 @@ export default function installPlay(reel) {
       'tiny',
     )
   }
-  function act(name, e, desc, cost = 20, back = null, times = 1) {
-    if (!Number.isInteger(times) || times < 1) return
-    cost *= times
-    if (reel.g.energy < cost) return reel.toast('精力不足，进入下一年后恢复')
-    if (e.cash * times < -reel.g.cash) return reel.toast('现金不足')
-    let prior = reel.measureLife()
-    reel.g.periodStart ??= reel.growthSnapshot()
-    const before = reel.growthSnapshot()
-    reel.g.energy -= cost
-    for (let i = 0; i < times; i++) reel.apply(reel.actionOutcome(e, name), name)
-    if (times >= 1) {
-      const specific = desc
-      if (times > 1) name += ' × ' + times
-      const results = reel
-        .growthDiff(before, reel.growthSnapshot())
-        .filter(([k]) => !['net', 'energy'].includes(k))
-      desc =
-        name +
-        '　' +
-        (results
-          .map(([k, b, a]) => reel.growthLabel(k) + ' ' + reel.growthValue(k, a - b, true))
-          .join('，') || '属性已达上限')
-      if (
-        /四对|亮了|刚好|算对|准点|全对|过关|合格|通过|没|还差|正确|应该|失败|考核|答对|赢|找零|连对/.test(
-          specific,
-        )
-      )
-        desc = specific.split(/[，。！]/)[0] + '　' + desc
-    }
-    reel.log(name, desc)
-    reel.g.flash.push(desc + '　精力 −' + cost)
-    const alerts = reel.application.settle()
-    if (back) {
-      back()
-      reel.toast(alerts.join(' · '))
-    } else {
-      paint(alerts)
-      reel.recentChanges(prior)
-    }
-  }
   // Explore actions use flat effects plus optional learning and a social interaction.
   function activityPreview(e, count) {
     const gains = []
@@ -493,7 +453,6 @@ export default function installPlay(reel) {
     weather,
     paint,
     systemMenu,
-    act,
     activityPreview,
     interact,
   })

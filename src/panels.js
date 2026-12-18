@@ -38,7 +38,6 @@ export default function installPanels(reel) {
     let s,
       h = reel.g.a,
       k = reel.g.focus,
-      p = reel.g.plan,
       lat = reel.g.job
     if (n === 'self' || n === 'skills') {
       s = tabs(
@@ -92,8 +91,14 @@ export default function installPanels(reel) {
                     : '下一级 ' + j[6].split('|')[r] + ' · 需 ' + reel.ranks[r] + ' 点') +
                   '</small>',
                 () => {
-                  reel.g.focus = i
-                  update('专长改为' + reel.industry(i), 'skills')
+                  const result = reel.application.dispatch({
+                    type: 'plan',
+                    parts: reel.g.plan,
+                    focus: i,
+                  })
+                  if (!result.applied) return reel.toast(result.reason)
+                  panel('skills')
+                  reel.toast(['专长改为' + reel.industry(i), ...result.alerts].join(' · '))
                 },
                 'tile ' + (i === k ? 'selected' : ''),
               )
@@ -103,11 +108,7 @@ export default function installPanels(reel) {
       }
       return reel.modal('我的成长', s, 'user-round')
     }
-    if (n === 'plan') {
-      reel.studying = reel.g.focus
-      reel.draft = p.slice()
-      return reel.planView()
-    }
+    if (n === 'plan') return reel.planView()
     if (n === 'log') return reel.notebook()
     if (n === 'people') return reel.people()
     if (n === 'city')

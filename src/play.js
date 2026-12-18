@@ -1,77 +1,16 @@
+import Photos from './components/games/Photos.vue'
+import Wires from './components/games/Wires.vue'
+import Steam from './components/games/Steam.vue'
+import Transfer from './components/games/Transfer.vue'
+import Cashier from './components/games/Cashier.vue'
+import Blackboard from './components/games/Blackboard.vue'
+import Flick from './components/games/Flick.vue'
+import { gameFor, gameTitle } from './core/minigames.ts'
 import Hud from './components/Hud.vue'
 import Story from './components/Story.vue'
 export default function installPlay(reel) {
   let showLabels = true
   let night = false
-  const features = {
-    yard: [
-      ['hammer', '小车间', 21, 44, 'repair'],
-      ['bike', '学骑车', 63, 49, 'sport'],
-      ['users', '找发小', 79, 38, 'meet'],
-      ['gamepad-2', '拍画片', 40, 36, 'game'],
-    ],
-    farm: [
-      ['sprout', '麦田', 77, 25, 'plant'],
-      ['utensils', '家里厨房', 26, 36, 'meal'],
-      ['bike', '村口转转', 69, 46, 'sport'],
-      ['gamepad-2', '拍画片', 49, 40, 'game'],
-    ],
-    shop: [
-      ['utensils', '学道菜', 21, 36, 'meal'],
-      ['store', '柜台', 51, 36, 'biz'],
-      ['coins', '柜台找零', 82, 42, 'game'],
-      ['clipboard-list', '蒸笼拼单', 65, 55, 'orders'],
-      ['coins', '帮忙', 33, 51, 'help'],
-    ],
-    dorm: [
-      ['bed', '午睡', 23, 34, 'sleep'],
-      ['users', '找室友', 55, 28, 'meet'],
-      ['monitor', '练专长', 82, 43, 'study'],
-      ['activity', '踢球', 66, 47, 'sport'],
-      ['puzzle', '机房接线', 39, 51, 'circuit'],
-    ],
-    home: [
-      ['tv', '看电视', 14, 40, 'tv'],
-      ['book-open', '书桌', 51, 31, 'study'],
-      ['images', '老相册', 84, 24, 'photo'],
-      ['sofa', '歇一歇', 80, 50, 'sleep'],
-      ['camera', '相册找对子', 34, 50, 'pairs'],
-    ],
-    modern: [
-      ['coffee', '家常饭', 16, 44, 'meal'],
-      ['sofa', '歇一歇', 40, 39, 'sleep'],
-      ['tv', '看电视', 66, 30, 'tv'],
-      ['monitor', '书桌', 88, 40, 'study'],
-      ['camera', '相册找对子', 54, 53, 'pairs'],
-    ],
-    school: [
-      ['book-open', '课桌', 30, 41, 'study'],
-      ['library', '图书角', 52, 23, 'library'],
-      ['puzzle', '黑板挑战', 74, 32, 'game'],
-      ['monitor', '机房接线', 48, 53, 'circuit'],
-      ['activity', '去运动', 85, 54, 'sport'],
-    ],
-    street: [
-      ['shopping-bag', '小卖部', 24, 41, 'buy'],
-      ['bike', '转一圈', 51, 49, 'sport'],
-      ['users', '找朋友', 75, 30, 'meet'],
-      ['gamepad-2', '街头挑战', 87, 49, 'game'],
-    ],
-    city: [
-      ['building-2', '办公楼', 19, 27, 'job'],
-      ['utensils', '餐馆', 71, 24, 'meal'],
-      ['trees', '公园散步', 23, 70, 'sport'],
-      ['map-pin', '去外地', 82, 60, 'travel'],
-      ['bus', '末班车换乘', 43, 49, 'route'],
-    ],
-    office: [
-      ['monitor', '做项目', 26, 40, 'project'],
-      ['briefcase-business', '事业', 48, 35, 'job'],
-      ['puzzle', '日程挑战', 75, 33, 'game'],
-      ['monitor', '机房接线', 53, 55, 'circuit'],
-      ['users', '同事', 85, 50, 'meet'],
-    ],
-  }
   const nav = [
     ['user-round', '我的', 'self'],
     ['calendar-days', '计划', 'plan'],
@@ -174,7 +113,8 @@ export default function installPlay(reel) {
     let w = weather(),
       s = reel.g.story,
       r = reel.g.result,
-      k = reel.place(),
+      location = reel.application.scene(),
+      k = location.place,
       now =
         reel.news[reel.year() - 1990] ||
         (reel.year() > 2026
@@ -230,11 +170,8 @@ export default function installPlay(reel) {
    .map(([v, i, t]) =>
      reel.B(
        reel.I(i, 18) + t,
-       () => {
-         reel.g.view = v
-         paint()
-       },
-       'sceneBtn ' + (v === reel.g.view ? 'active' : ''),
+       () => reel.visitScene(v, false),
+       'sceneBtn ' + (v === location.view ? 'active' : ''),
      ),
    )
    .join(
@@ -252,16 +189,14 @@ export default function installPlay(reel) {
    reel.ib(
      'zoom-out',
      () => {
-       reel.zoom = reel.clamp(reel.zoom - 0.2, 1, 2)
-       reel.transform()
+       reel.stage.magnify(-0.2)
      },
      '缩小',
    ) +
    reel.ib(
      'zoom-in',
      () => {
-       reel.zoom = reel.clamp(reel.zoom + 0.2, 1, 2)
-       reel.transform()
+       reel.stage.magnify(+0.2)
      },
      '放大',
    ) +
@@ -273,16 +208,12 @@ export default function installPlay(reel) {
      },
      '显示或隐藏标记',
    ) +
-   reel.ib('rotate-ccw', reel.resetPan, '重置镜头') +
+   reel.ib('rotate-ccw', reel.stage.resetPan, '重置镜头') +
    reel.ib('expand', reel.focusScene, '沉浸模式', 'enlarge')
  }</div></div>
  <div class="extent"><div id="land">${
    showLabels
-     ? reel
-         .featureList(k)
-         .filter(
-           (v) => !((v[4] === 'pairs' && reel.g.a < 3) || (v[4] === 'circuit' && reel.g.a < 10)),
-         )
+     ? location.markers
          .map((v) =>
            reel.pin(
              v[0],
@@ -330,7 +261,7 @@ export default function installPlay(reel) {
     })
     reel.showStage()
     reel.markOpening()
-    reel.initLand()
+    reel.stage.initLand()
     if (alerts.length) reel.toast(alerts.slice(-4).join('　·　'))
   }
   function systemMenu() {
@@ -414,333 +345,47 @@ export default function installPlay(reel) {
       : '相关属性已到上限'
   }
   function interact(f) {
-    let p = reel.randomPal(),
-      skill = reel.g.focus
-    if (
-      [
-        'clinic',
-        'family',
-        'science',
-        'city',
-        'group',
-        'asset',
-        'invest',
-        'draw',
-        'sound',
-        'capture',
-      ].includes(f)
-    )
-      return reel.localAct(f)
+    if (['clinic', 'invest', 'asset', 'family', 'city', 'group'].includes(f)) return reel.panel(f)
     if (f === 'job') return reel.panel('job')
     if (f === 'biz') return reel.panel(reel.g.a < 18 ? 'shop' : 'biz')
     if (f === 'buy') return reel.panel('shop')
     if (f === 'meet') return reel.panel('people')
     if (f === 'travel') return reel.panel('city')
-    if (['orders', 'route', 'circuit', 'pairs'].includes(f)) return reel.playBoard(f)
-    if (f === 'game')
-      return reel.place() === 'shop'
-        ? changeGame()
-        : ['yard', 'farm'].includes(reel.place()) || (reel.place() === 'street' && reel.g.a < 12)
-          ? flickGame()
-          : mini()
-    let opts = {
-      repair: [
-        '工具箱',
-        ['试试扳手', { learn: [4, 5], will: 2 }, '制造 +5，意志 +2'],
-        ['跟师傅聊天', { eye: 4, eq: 3 }, '洞察 +4，情商 +3'],
-      ],
-      plant: [
-        '麦田边',
-        ['给田埂除草', { learn: [11, 6], fit: 2 }, '农业 +6，体魄 +2'],
-        ['记下麦子的变化', { eye: 3, iq: 3 }, '洞察 +3，智力 +3'],
-      ],
-      help: [
-        '柜台后面',
-        ['和面', { learn: [5, 6], fit: 2 }, '烹饪 +6，体魄 +2'],
-        [
-          '帮人记账',
-          { learn: [12, 5], cash: reel.g.a < 16 ? 5 : 320 },
-          '财会 +5，收入 ' + reel.yuan(reel.g.a < 16 ? 5 : 320),
-        ],
-      ],
-      tv: [
-        '电视机前',
-        ['看一集动画片', { joy: 7, art: 2 }, '快乐 +7，创造力 +2'],
-        ['看看今天的新闻', { eye: 4, iq: 2 }, '洞察 +4，智力 +2'],
-      ],
-      study: [
-        '窗边的书桌',
-        [
-          reel.g.a < 6 ? '翻看小人书' : reel.g.a < 18 ? '整理错题本' : '读一本专业书',
-          reel.g.a < 18 ? { score: 4, iq: 2, stress: 2 } : { xp: 9, skill: 4 },
-          reel.g.a < 18 ? '功课 +4，智力 +2' : '经验 +9，专长 +4',
-        ],
-        ['练习' + reel.industry(skill), { skill: 5, will: 1 }, '专长 +5，意志 +1'],
-      ],
-      photo: [
-        '那本厚相册',
-        ['翻照片背后的铅笔字', { eye: 4, happy: 3, flag: 'album' }, '洞察 +4，幸福 +3'],
-        ['给照片写上日期', { learn: [8, 4], joy: 5 }, '写作 +4，快乐 +5'],
-      ],
-      sleep: [
-        '沙发上的午后',
-        ['打个盹', { hp: 6, stress: -9 }, '健康 +6，压力 −9'],
-        ['听一会儿窗外的声音', { learn: [1, 4], art: 3 }, '音乐 +4，创造力 +3'],
-      ],
-      meal: [
-        '热腾腾的晚饭',
-        [
-          reel.g.a < 8 ? '和家人一起包饺子' : '学一道家常菜',
-          { learn: [5, 6], hp: 3 },
-          '烹饪 +6，健康 +3',
-        ],
-        p
-          ? ['约' + p.name + '吃饭', { cash: -55, who: p.id, joy: 8 }, '花费 ¥55，加深友谊']
-          : ['为自己做一碗长寿面', { joy: 6, learn: [5, 5] }],
-      ],
-      sport: [
-        '动动筋骨',
-        ['快走二十分钟', { fit: 3, hp: 4 }, '体魄 +3，健康 +4'],
-        ['追着风跑', { learn: [7, 5], joy: 5 }, '运动 +5，快乐 +5'],
-      ],
-      library: [
-        '书里的世界',
-        ['借一本传记', { will: 3, learn: [8, 5] }, '意志 +3，写作 +5'],
-        reel.g.a < 18
-          ? ['和同桌一起查资料', { who: 2, score: 5 }, '功课 +5，增进友情']
-          : ['查阅地方史料', { eye: 5, learn: [8, 4] }],
-      ],
-      project: [
-        '工位上的便签',
-        ['处理积压的事', { xp: 20, stress: 4 }, '经验 +20，压力 +4'],
-        [
-          '接一份小活',
-          { cash: 400 + reel.R(reel.g.skills[skill] * 12), skill: 3 },
-          '收入 ' + reel.yuan(400 + reel.R(reel.g.skills[skill] * 12)) + '，专长 +3',
-        ],
-      ],
-    }[f]
-    if (reel.g.a < 3 && f === 'study')
-      opts = [
-        '够到书桌',
-        ['抓一支铅笔', { art: 2, joy: 2 }, '创造力 +2，快乐 +2'],
-        reel.g.people[0].gone
-          ? ['听妈妈读故事', { who: 1, iq: 2 }]
-          : ['听爸爸读故事', { who: 0, iq: 2 }, '和爸爸多一段记忆'],
-      ]
-    if (reel.g.a < 3 && f === 'photo')
-      opts = [
-        '看老照片',
-        ['认认照片里的人', { eq: 2, joy: 4 }, '情商 +2，快乐 +4'],
-        ['和妈妈一起翻', { who: 1, joy: 5 }, '和妈妈多一段记忆'],
-      ]
-    const limit = Math.floor(reel.g.energy / 20)
-    function activities(times = 1) {
-      const cost = 20 * times
-      reel.modal(
-        opts[0],
-        '<div class="row spread runCount"><b>连续活动</b>' +
-          Array.from({ length: Math.max(1, limit) }, (_, i) =>
-            reel.B(
-              i + 1 + ' 次',
-              () => activities(i + 1),
-              i + 1 === times ? 'primary' : 'soft',
-              !limit,
-            ),
-          ).join('') +
-          '</div><div class="row spread effort">' +
-          reel.I('zap', 18) +
-          '<b class="fill">精力 ' +
-          reel.g.energy +
-          ' → ' +
-          Math.max(0, reel.g.energy - cost) +
-          '</b>' +
-          '<small>' +
-          (limit ? '本次消耗 ' + cost + ' · 每年恢复' : '精力不足，明年再来') +
-          '</small></div><div class="opts">' +
-          opts
-            .slice(1)
-            .map(([t, e]) => {
-              const short = (e.cash || 0) * times < -reel.g.cash
-              const details = short
-                ? '需 ' + reel.yuan(-e.cash * times) + ' · 现金不足，请减少次数'
-                : activityPreview(e, times)
-              return reel.B(
-                '<div class="fill"><b>' +
-                  t +
-                  (times > 1 ? ' × ' + times : '') +
-                  '</b><small>' +
-                  details +
-                  '</small></div>' +
-                  reel.I('chevron-right'),
-                () => {
-                  act(t, e, activityPreview(e, 1), 20, null, times)
-                  const a = reel.actors[0]
-                  if (a) {
-                    a.acting = performance.now() + 2750
-                    a.action = ['study', 'library', 'photo', 'project'].includes(f)
-                      ? 5
-                      : f === 'sleep'
-                        ? 6
-                        : f === 'meal'
-                          ? 7
-                          : 4
-                  }
-                },
-                'option',
-                reel.g.energy < cost || short,
-              )
-            })
-            .join('') +
-          '</div><small>选择次数后点击活动。天赋、物品、上限和每次练习的波动会影响实际收获。</small>',
-        'sparkles',
-        'small activitySheet',
-      )
-    }
-    activities()
+    const game = gameFor(f, reel.application.scene().place, reel.g.a)
+    if (game) return openGame(game)
+    return reel.practice(f)
   }
-  function changeGame() {
-    if (reel.g.energy < 20) return reel.toast('需 20 精力')
-    let price = 2 + Math.floor(Math.random() * 7),
-      b = 2 + Math.floor(Math.random() * 9),
-      n = 2 + Math.floor(Math.random() * 3),
-      paid = 50,
-      ans = paid - price * n - b
-    let choices = reel.shuffle([ans, ans - 2, ans + 1, ans + price], Date.now())
-    reel.modal(
-      '柜台找零',
-      '<p>一位客人买了 ' +
-        n +
-        ' 笼包子和一碗粥，递给你 50 元。</p><div class="note quote">包子 ¥' +
-        price +
-        ' / 笼　·　粥 ¥' +
-        b +
-        ' / 碗</div><h3>应该找回多少钱？</h3><div class="grid2">' +
-        choices
-          .map((x, i) =>
-            reel.B(
-              '<kbd>' + (i + 1) + '</kbd>' + reel.yuan(x),
-              () =>
-                act(
-                  '柜台找零',
-                  x === ans
-                    ? { learn: [2, 7], cash: reel.g.a < 16 ? 10 : 220, joy: 5 }
-                    : { eye: 2 },
-                  x === ans
-                    ? '算对啦，商贸 +7，获得报酬'
-                    : '应该找回 ' + reel.yuan(ans) + '。洞察 +2',
-                ),
-              'soft gameKey',
-            ),
-          )
-          .join('') +
-        '</div><p>本次消耗 20 精力。</p>',
-      'coins',
-      'tiny',
+  let finishedAt = -Infinity
+  function openGame(game) {
+    if (reel.g.energy < 20) return reel.toast('挑战需要 20 精力，明年恢复')
+    const { ref } = reel.application.scene()
+    const [component, icon, size] = {
+      pairs: [Photos, 'puzzle', 'small puzzlePage'],
+      circuit: [Wires, 'puzzle', 'small puzzlePage'],
+      orders: [Steam, 'puzzle', 'small puzzlePage'],
+      route: [Transfer, 'puzzle', 'small puzzlePage'],
+      flick: [Flick, 'gamepad-2', 'tiny'],
+      memory: [Blackboard, 'puzzle', 'small'],
+      change: [Cashier, 'coins', 'tiny'],
+    }[game]
+    reel.componentDialog(
+      gameTitle(game, reel.g.a),
+      component,
+      {
+        ...(['memory', 'pairs'].includes(game) ? { age: reel.g.a } : {}),
+        ...(game === 'pairs' ? { onMatch: () => reel.beep(880, 0.3, 0.03) } : {}),
+        onFinish(won) {
+          const prior = reel.measureLife()
+          const result = reel.application.dispatch({ type: 'finishGame', ref, game, won })
+          if (!result.applied) return reel.toast(result.reason)
+          paint(result.alerts)
+          reel.recentChanges(prior)
+          finishedAt = performance.now()
+        },
+      },
+      icon,
+      size,
     )
-  }
-  function flickGame() {
-    if (reel.g.energy < 20) return reel.toast('需 20 精力')
-    let left = 18 + Math.floor(Math.random() * 47),
-      v = 0,
-      t = performance.now()
-    reel.modal(
-      '拍画片',
-      '<p>游标进入绿色区域时，按空格或点击拍下。翻面的画片会收进手记。消耗 20 精力。</p><div class="gauge"><span class="win" style="left:' +
-        left +
-        '%;width:23%"></span><i id="needle"></i></div>' +
-        reel.B(
-          '拍下！ <kbd>空格</kbd>',
-          () => {
-            let ok = v >= left && v <= left + 23
-            act(
-              '拍画片',
-              ok ? { joy: 9, eye: 6, fit: 3, flag: 'card' } : { fit: 2 },
-              ok ? '画片翻面了！快乐 +9，洞察 +6，体魄 +3' : '差一点！体魄 +2',
-            )
-          },
-          'primary wide strike',
-        ),
-      'gamepad-2',
-      'tiny',
-    )
-    let el = reel.$('#needle')
-    function tick(t2) {
-      if (!el.isConnected) return
-      v = 50 - 49 * Math.cos((t2 - t) * (reel.prefs.motion ? 0.0026 : 0.0018))
-      el.style.left = v + '%'
-      requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }
-  function mini() {
-    if (reel.g.energy < 20) return reel.toast('需 20 精力')
-    const kind = reel.g.a < 12 ? 0 : reel.g.a < 18 ? 1 : 2
-    let labels = [
-        ['叶子', '星星', '花朵', '太阳'],
-        ['圆', '三角', '加号', '方块'],
-        ['会面', '邮件', '电话', '报表'],
-      ][kind],
-      seq = Array.from({ length: kind + 4 }, () => Math.floor(Math.random() * 4)),
-      clicks = [],
-      start = false
-    const title = ['黑板上的图案', '黑板上的符号', '忙碌的一天'][kind]
-    function round() {
-      reel.modal(
-        title,
-        '<p>' +
-          (start ? '按刚才的顺序点选。' : '记住下面的顺序，准备好后盖住卡片。') +
-          ' 完成后消耗 20 精力。</p><div class="row center">' +
-          seq
-            .map((x, i) =>
-              reel.L(start ? (clicks.length > i ? labels[clicks[i]] : '？') : labels[x]),
-            )
-            .join('') +
-          '</div>' +
-          reel.hr +
-          (start
-            ? '<div class="grid2">' +
-              labels
-                .map((s, i) =>
-                  reel.B(
-                    '<kbd>' + (i + 1) + '</kbd>' + s,
-                    () => {
-                      clicks.push(i)
-                      if (clicks.length < seq.length) return round()
-                      let ok = seq.every((x, i) => clicks[i] === x)
-                      act(
-                        title,
-                        ok
-                          ? {
-                              iq: 4,
-                              joy: 6,
-                              score: reel.g.a < 18 ? 5 : 0,
-                              xp: reel.g.a >= 18 ? 18 : 0,
-                            }
-                          : { iq: 1 },
-                        ok
-                          ? '全对！智力 +4，快乐 +6，' + (reel.g.a < 18 ? '功课 +5' : '经验 +18')
-                          : '有几个记错了。智力 +1',
-                      )
-                    },
-                    'soft gameKey',
-                  ),
-                )
-                .join('') +
-              '</div>'
-            : reel.B(
-                '记好了　↵',
-                () => {
-                  start = true
-                  round()
-                },
-                'primary wide gameSubmit',
-              )),
-        'puzzle',
-        'small',
-      )
-    }
-    round()
   }
   document.addEventListener('keydown', (e) => {
     if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
@@ -780,11 +425,26 @@ export default function installPlay(reel) {
         if (e.code === 'KeyN') goTime(1200)
         if (e.code === 'KeyA') reel.toggleAuto()
       }
-      if (/^[1-9]$/.test(e.key)) reel.$$('.sheet .gameKey')[+e.key - 1]?.click()
-      if (e.key === 'Enter' && !e.target.closest?.('button')) reel.$('.sheet .gameSubmit')?.click()
+      const target = /^[1-9]$/.test(e.key)
+        ? reel.$$('.sheet .gameKey')[+e.key - 1]
+        : e.key === 'Enter' && !e.target.closest?.('button:not(.gameKey)')
+          ? reel.$('.sheet .gameSubmit:enabled')
+          : null
+      if (target) {
+        e.preventDefault()
+        target.click()
+      }
       return
     }
     if (reel.screenMode !== 'game' || e.repeat) return
+    // A second stroke can land on the story immediately after a board disappears.
+    if (
+      performance.now() - finishedAt < 300 &&
+      (space || e.key === 'Enter' || /^[1-9]$/.test(e.key))
+    ) {
+      e.preventDefault()
+      return
+    }
     if (e.code === 'KeyL') reel.readMailbox()
     if (e.code === 'KeyM') reel.cityMap()
     if (/^[1-9]$/.test(e.key)) pickStory(+e.key - 1)
@@ -810,7 +470,6 @@ export default function installPlay(reel) {
     true,
   )
   Object.assign(reel, {
-    features,
     nav,
     goTime,
     jump,
@@ -821,9 +480,6 @@ export default function installPlay(reel) {
     act,
     activityPreview,
     interact,
-    changeGame,
-    flickGame,
-    mini,
   })
   Object.defineProperties(reel, {
     showLabels: {

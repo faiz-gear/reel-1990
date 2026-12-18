@@ -194,40 +194,6 @@
   width: 1170px;
   max-width: 96%;
 }
-.townMap {
-  margin-top: 16px;
-  position: relative;
-  overflow: hidden;
-  border-radius: 14px;
-  border: 3px solid #67452b;
-  box-shadow: 0 4px 0 #c99861;
-}
-.townMap canvas {
-  display: block;
-  width: 100%;
-}
-.blockPin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  gap: 6px;
-  display: flex;
-  align-items: center;
-  padding: 8px 12px;
-  border-radius: 12px;
-  border: 2px solid #ffe3aa;
-  background: #412c1cf2;
-  color: #fff9e3;
-  font-weight: 700;
-  box-shadow: 0 4px 8px #25120966;
-  font-size: 16px;
-}
-.blockPin.on,
-.blockPin:hover,
-.blockPin:focus-visible {
-  background: #197567;
-  color: white;
-  transform: translate(-50%, -56%);
-}
 .sheet .tabs {
   flex-wrap: wrap;
 }

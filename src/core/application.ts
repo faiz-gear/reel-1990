@@ -1,3 +1,4 @@
+import { createExploration, type ActivityOperation } from './activities.ts'
 import { simulation } from '../simulation.js'
 import type { Hero, Progress, Simulation, Snapshot } from './model'
 
@@ -9,6 +10,7 @@ export interface Options {
 }
 
 export type Operation =
+  | ActivityOperation
   | { type: 'start'; hero: Hero; slot?: number }
   | { type: 'choose'; ref: string; index: number; field?: number }
 
@@ -31,12 +33,13 @@ export function createApplication(options: Options = {}) {
     random: options.random ?? Math.random,
   })
 
-  const { dispatch, progress } = attachApplication(engine, options)
-  return { dispatch, progress }
+  const { dispatch, progress, scene, practiceMenu } = attachApplication(engine, options)
+  return { dispatch, progress, scene, practiceMenu }
 }
 
 // Existing panels share this session during migration. Only a confirmed action commits.
 export function attachApplication(engine: Simulation, options: Options) {
+  const exploration = createExploration(engine)
   let saveStatus: 'memory' | 'saved' | 'unsaved' = 'memory'
 
   function progress() {
@@ -45,6 +48,13 @@ export function attachApplication(engine: Simulation, options: Options) {
   }
 
   function execute(operation: Operation) {
+    if (
+      operation.type === 'finishGame' ||
+      operation.type === 'practice' ||
+      operation.type === 'visit' ||
+      operation.type === 'beachTrip'
+    )
+      return exploration.perform(operation)
     if (operation.type === 'start') {
       const { hero, slot = 1 } = operation
       if (!/^[\u3400-\u9fffA-Za-z0-9·]{1,8}$/.test(hero.name))
@@ -95,6 +105,7 @@ export function attachApplication(engine: Simulation, options: Options) {
   }
 
   function settle() {
+    exploration.invalidate()
     engine.processMail()
     engine.check()
     const life = engine.g!
@@ -106,8 +117,15 @@ export function attachApplication(engine: Simulation, options: Options) {
 
   function dispatch(operation: Operation) {
     const reason = execute(operation)
-    const alerts = reason ? [] : settle()
+    const alerts = reason || operation.type === 'visit' ? [] : settle()
     return { applied: !reason, reason, progress: progress(), saveStatus, alerts }
   }
-  return { dispatch, progress, commit, settle }
+  return {
+    dispatch,
+    progress,
+    commit,
+    settle,
+    scene: () => freeze(exploration.scene()),
+    practiceMenu: (id: string) => freeze(exploration.practiceMenu(id)),
+  }
 }

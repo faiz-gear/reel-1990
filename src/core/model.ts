@@ -43,6 +43,15 @@ export interface LogEntry {
 
 export interface Life extends Hero {
   runid: string
+  view: string
+  periodStart?: Record<string, number>
+  focus: number
+  serial: number
+  skills: number[]
+  style: string[]
+  items: number[]
+  flags: Record<string, number | boolean | undefined>
+  people: { name: string; id: number; gone: boolean }[]
   city: string
   visits: string[]
   flash: string[]

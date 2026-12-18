@@ -1,5 +1,4 @@
 import reviews from './reviews.js'
-import challenges from './challenges.js'
 import score from './score.js'
 import render from './render.js'
 import ui from './ui.js'
@@ -12,7 +11,6 @@ import district from './district.js'
 import end from './end.js'
 export function screens(reel) {
   reviews(reel)
-  challenges(reel)
   score(reel)
   render(reel)
   ui(reel)

@@ -52,14 +52,12 @@ export function familyAction(
 export function familyView(engine: Simulation) {
   const g = engine.g
   if (!g) return null
-  const children = engine
-    .children()
-    .map((c) => ({
-      id: c.id,
-      age: g.a + c.offset,
-      eligible: !!(g.done || g.retired) && g.a + c.offset >= 18,
-      ...engine.settlement(c),
-    }))
+  const children = engine.children().map((c) => ({
+    id: c.id,
+    age: g.a + c.offset,
+    eligible: !!(g.done || g.retired) && g.a + c.offset >= 18,
+    ...engine.settlement(c),
+  }))
   const types: ChildKind[] = ['出生', '收养', '重组家庭']
   return freeze({
     total: engine.total(),

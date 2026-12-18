@@ -30,8 +30,7 @@ if (props.g.a >= 18) tabs.push(['invest', '投资组合'], ['life', '品质生�
       :key="label"
       class="fact"
     >
-      <small>{{ label }}</small
-      ><strong>{{ yuan(value) }}</strong>
+      <small>{{ label }}</small><strong>{{ yuan(value) }}</strong>
     </div>
   </div>
 </template>

@@ -55,6 +55,7 @@ export function careerView(engine: Simulation) {
       const rule = engine.entryRule(index)
       return {
         ...engine.requirements[index],
+        basePoints: engine.requirements[index].points,
         ...rule,
         index,
         salary: rule.current ? engine.wage() : engine.entrySalary(index),

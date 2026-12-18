@@ -95,6 +95,10 @@ try {
         m: 0,
         cash: 6000000,
         job: 3,
+        edu: 2,
+        grad: 22,
+        major: 3,
+        flags: {},
         focus: 3,
         skills: Array(14).fill(120),
         mail: [{ type: 'wedding', at: 24528, due: 24531, id: 2 }],
@@ -135,6 +139,38 @@ try {
   await close()
   const after = (await backup('after')).slots[0]!.g
   assert.deepEqual([after.cash, after.port[2], after.basis[2]], [4499320, 1500000, 1500000])
+  await click('事业')
+  await p.getByLabel('只看可入职').uncheck()
+  const teacher = p.locator('[data-post="0"]')
+  await teacher.getByText('参加考核').click()
+  await shot('assessment')
+  await click(/拿等大的纸/)
+  await teacher.getByText('入职').click()
+  const hired = (await backup('hired')).slots[0]!.g
+  assert.equal(hired.job, 0)
+  await click('事业')
+  await click('旗下资产')
+  for (const kind of ['开设分店', '合资持股', '收购公司']) {
+    await click('投资新项目')
+    await click(kind)
+    await click('投资')
+    await click('确定')
+  }
+  await shot('firms')
+  await click('转让')
+  await click('确定')
+  await close()
+  await click('资产')
+  await click('品质生活')
+  await p.locator('.lux').filter({ hasText: '山景别墅' }).getByRole('button').click()
+  await click('确定')
+  const owned = (await backup('owned')).slots[0]!.g
+  assert.equal(owned.holdings.length, 3)
+  assert.equal(owned.cash, 1253120)
+  await click('资产')
+  await p.getByText(/每月维护费/).waitFor()
+  await shot('balance')
+  await close()
   await importGame(handover().backup(), 'parent')
   await click('家族传承')
   await p.getByText(/公益款.*600,000/).waitFor()

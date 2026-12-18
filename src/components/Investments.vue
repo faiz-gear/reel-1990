@@ -3,7 +3,7 @@ import AccountTabs from './AccountTabs.vue'
 import { computed, onMounted, ref } from 'vue'
 import { yuan, signed } from './money'
 import type { Life, Snapshot } from '../core/model'
-import type { Order, quote } from '../core/trade'
+import type { Order, quote as priceOrder } from '../core/trade'
 import type { AssetOperation } from '../core/accounts'
 type Market = {
   name: string
@@ -23,7 +23,7 @@ const props = defineProps<{
   view: 'invest' | 'flows' | 'trade' | 'strategy'
   index: number
   buy: boolean
-  quote: (order: Order) => ReturnType<typeof quote>
+  quote: (order: Order) => ReturnType<typeof priceOrder>
 }>()
 const emit = defineEmits<{
   open: [view: string, index?: number, buy?: boolean]
@@ -95,8 +95,7 @@ const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0)
   <template v-if="view === 'trade'">
     <div class="fundhead">
       <section>
-        <small>{{ buy ? '可用现金' : '可卖市值' }}</small
-        ><b>{{ yuan(available) }}</b>
+        <small>{{ buy ? '可用现金' : '可卖市值' }}</small><b>{{ yuan(available) }}</b>
       </section>
       <section>
         <small>持仓成本</small><b>{{ yuan(g.basis[index]) }}</b>
@@ -213,8 +212,9 @@ const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0)
     <p class="tinyPrint">按月计价 · 近 24 个月模拟走势，红涨绿跌。成本按平均持仓成本计算。</p>
     <div v-for="(m, i) in markets" :key="m.name" class="marketRow">
       <div>
-        <b>{{ m.name }}</b
-        ><small>{{ m.risk }} · 月涨跌 {{ m.rate > 0 ? '+' : '' }}{{ m.rate }}%</small>
+        <b>{{ m.name }}</b><small
+          >{{ m.risk }} · 月涨跌 {{ m.rate > 0 ? '+' : '' }}{{ m.rate }}%</small
+        >
       </div>
       <svg class="quotes" viewBox="0 0 144 48">
         <polyline
@@ -226,8 +226,7 @@ const sum = (list: readonly number[]) => list.reduce((a, b) => a + b, 0)
         />
       </svg>
       <div>
-        <b>{{ yuan(g.port[i]) }}</b
-        ><small>损益 {{ signed(profits[i]) }}</small>
+        <b>{{ yuan(g.port[i]) }}</b><small>损益 {{ signed(profits[i]) }}</small>
       </div>
       <button
         :class="m.buy ? 'soft' : 'primary'"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import type { LogEntry } from '../core/model'
 import Icon from './Icon.vue'
 const props = defineProps<{

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import { useProjection } from './mount'
 import Icon from './Icon.vue'
 import CareerTabs from './CareerTabs.vue'

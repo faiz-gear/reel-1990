@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../../art.ts'
 import Icon from '../Icon.vue'
 import Board from './Board.vue'
 import { shuffle } from './shuffle.ts'

@@ -239,7 +239,7 @@ export default function life(ctx: Context) {
     }
     return true
   }
-  function blocked(c: M.Choice) {
+  function blocked(c: M.Snapshot<M.Choice>) {
     return (
       c.need ||
       (c.e.cash != null && c.e.cash < -ctx.g.cash
@@ -282,7 +282,7 @@ export default function life(ctx: Context) {
     if (ctx.g.m) drawLife()
     else drawDue()
   }
-  function odds(tag: string | undefined, e: M.Effect, s: M.Story) {
+  function odds(tag: string | undefined, e: M.Snapshot<M.Effect>, s: M.Snapshot<M.Story>) {
     const p = ctx.g.people[e.who ?? -1],
       social = !!p
     const skill = e.learn?.[0] ?? (ctx.g.job >= 0 ? ctx.g.job : ctx.g.focus)
@@ -485,7 +485,7 @@ export default function life(ctx: Context) {
     const fixed = e.cash != null && e.cash < 0
     return jitter({ ...e, fixed }, stamp() + name + ++ctx.g.serial, 0.18)
   }
-  function optionHint(s: M.Story, c: M.Choice) {
+  function optionHint(s: M.Snapshot<M.Story>, c: M.Snapshot<M.Choice>) {
     const e = c.e,
       parts: string[] = []
     if (e.cash != null && e.cash < 0)

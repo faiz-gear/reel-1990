@@ -3,7 +3,7 @@ import { reactive, toRaw } from 'vue'
 import Icon from './Icon.vue'
 import type { Hero } from '../core/model'
 import type { Rules } from './Rules.vue'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 
 type Draft = Hero & Rules & { choice: number; memory: number }
 interface Origin {

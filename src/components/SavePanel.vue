@@ -2,7 +2,7 @@
 import type { Backup } from '../core/saves'
 import type { Snapshot } from '../core/model'
 import Icon from './Icon.vue'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 defineProps<{ data: Snapshot<Backup> | null; playing: boolean; models: number[] }>()
 defineEmits<{
   load: [slot: number]

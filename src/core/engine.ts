@@ -10,8 +10,9 @@ export default function engine(ctx: Context) {
       (ctx.g.flags?.lux10 ? 20 : 0) +
       ctx.g.items.reduce((total, j) => total + (items[j].energy || 0), 0) +
       (ctx.g.gift === 8 ? 25 : 0)
-  const close = (p: M.Person) => ctx.data.R(p.bond * 0.56 + p.trust * 0.3 + p.respect * 0.14),
-    bond = (p: M.Person) =>
+  const close = (p: M.Snapshot<M.Person>) =>
+      ctx.data.R(p.bond * 0.56 + p.trust * 0.3 + p.respect * 0.14),
+    bond = (p: M.Snapshot<M.Person>) =>
       p.gone
         ? '追忆'
         : ctx.g.spouse === p.id

@@ -1,3 +1,4 @@
+import { view } from './view.ts'
 import { summary } from './summary.ts'
 import { familyView, familyAction, type FamilyOperation } from './household.ts'
 import { manageBusiness, type BusinessOperation } from './business.ts'
@@ -7,7 +8,7 @@ import { careerView, careerAction, type CareerOperation } from './career.ts'
 import { createExploration, type ActivityOperation } from './activities.ts'
 import { simulation } from './session.ts'
 import { adviser, manageMonth, type MonthOperation } from './months.ts'
-import type { Hero, Plot, Progress, Simulation, Snapshot } from './model'
+import type { Hero, Plot, Progress, Snapshot } from './model'
 
 import {
   createSaves,
@@ -35,7 +36,7 @@ type Gameplay =
   | { type: 'choose'; ref: string; index: number; field?: number }
 
 export function createApplication(options: Options = {}) {
-  const engine: Simulation = simulation({
+  const engine = simulation({
     catalog: options.catalog,
     content: options.content,
     g: null,
@@ -47,46 +48,21 @@ export function createApplication(options: Options = {}) {
     random: options.random ?? Math.random,
   })
 
-  const {
-    dispatch,
-    progress,
-    status,
-    idle,
-    ready,
-    backup,
-    career,
-    family,
-    accounts,
-    quote: previewOrder,
-    scene,
-    practiceMenu,
-    coach,
-  } = attachApplication(engine, options)
-  return {
-    dispatch,
-    progress,
-    status,
-    idle,
-    ready,
-    backup,
-    career,
-    family,
-    accounts,
-    quote: previewOrder,
-    scene,
-    practiceMenu,
-    coach,
-  }
-}
-
-// Existing panels share this session during migration. Only a confirmed action commits.
-export function attachApplication(engine: Simulation, options: Options) {
   const saves = createSaves(engine, options)
   const exploration = createExploration(engine)
 
+  let cached: Snapshot<Progress> | undefined
+  let lastLife = engine.g
+  let lastLibrary = engine.meta
   function progress() {
     const { g, forks, slot, meta } = engine
-    return freeze(structuredClone({ g, forks, slot, meta }))
+    // Restoring an import or opening storage can complete between dispatches.
+    if (!cached || lastLife !== g || lastLibrary !== meta || cached.slot !== slot) {
+      lastLife = g
+      lastLibrary = meta
+      cached = freeze(structuredClone({ g, forks, slot, meta }))
+    }
+    return cached
   }
 
   function execute(operation: Gameplay) {
@@ -214,6 +190,7 @@ export function attachApplication(engine: Simulation, options: Options) {
   ): Outcome & { progress: ReturnType<typeof summary> }
   function dispatch(operation: Operation): Outcome & { progress: ReturnType<typeof progress> }
   function dispatch(operation: Operation, projection?: 'summary') {
+    cached = undefined
     const result = apply(operation)
     return { ...result, progress: projection === 'summary' ? summary(engine) : progress() }
   }
@@ -225,8 +202,13 @@ export function attachApplication(engine: Simulation, options: Options) {
     career: () => careerView(engine),
     quote: (order: Order) => quote(engine, order),
     coach: () => adviser(engine),
-    ...saves,
-    settle,
+    view: view(engine),
+    ready: saves.ready,
+    idle: saves.idle,
+    status: saves.status,
+    backup: saves.backup,
+    blocked: saves.blocked,
+    protection: saves.protection,
     scene: () => freeze(exploration.scene()),
     practiceMenu: (id: string) => freeze(exploration.practiceMenu(id)),
   }

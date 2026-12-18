@@ -2,10 +2,6 @@ import { readCatalog, defaultCatalog } from './catalog.ts'
 import type * as M from './model'
 import type { Context } from './session'
 export default function data(ctx: Context) {
-  'use strict'
-  function lookup(map: Record<string, string>, key: string) {
-    return map[key] ?? key
-  }
   function isStatName(key: string): key is keyof typeof stats {
     return Object.hasOwn(stats, key)
   }
@@ -13,12 +9,7 @@ export default function data(ctx: Context) {
     R = Math.round,
     fmt = (n: number) => R(n).toLocaleString('en-US'),
     yuan = (n: number) => '¥' + fmt(n),
-    pad = (n: number) => String(n).padStart(2, '0'),
     sign = (n: number) => (n > 0 ? '+' : '') + n,
-    esc = (s: unknown) =>
-      String(s ?? '').replace(/[<>&"']/g, (c) =>
-        lookup({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }, c),
-      ),
     copy = <T>(x: T): T => structuredClone(x)
   function hash(s: string) {
     let h = 2166136261
@@ -262,7 +253,7 @@ export default function data(ctx: Context) {
                     : a < 66
                       ? '成熟'
                       : '晚年'
-  const news = {
+  const news: Record<number, string> = {
     0: '家里添了一口人，照相馆橱窗多了一张满月照。',
     5: '磁带倒带要等好久，铅笔能替收音机省下两节电池。',
     7: '街坊守着彩电，看香港回归的直播。',
@@ -286,9 +277,7 @@ export default function data(ctx: Context) {
     R,
     fmt,
     yuan,
-    pad,
     sign,
-    esc,
     copy,
     hash,
     rand,

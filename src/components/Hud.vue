@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import Tools, { type Tools as Toolbar } from './Tools.vue'
 import Icon from './Icon.vue'
 const props = defineProps<{

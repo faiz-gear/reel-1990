@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import type { Film } from '../core/backup'
 import type { Snapshot } from '../core/model'
 import Icon from './Icon.vue'

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ART } from 'virtual:reel-assets'
+import { ART } from '../art.ts'
 import type { Film } from '../core/backup'
 import type { Snapshot } from '../core/model'
 

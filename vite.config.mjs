@@ -10,10 +10,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: [
-        'src/core/**/*.ts',
-        'src/{simulation,data,engine,childhood,story,growth,almanac,crossroads,life,capital,ties,destiny,family}.{ts,js}',
-      ],
+      include: ['src/core/**/*.ts'],
       reporter: ['text', 'html', 'json-summary'],
       thresholds: { lines: 80, branches: 80 },
     },

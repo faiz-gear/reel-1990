@@ -267,3 +267,150 @@ it('54 岁赴宴后，买入 200 万再卖出四分之一，预览与实际持�
   const g = app.dispatch({ ...sell, confirmed: true }).progress.g!
   expect([g.cash, g.port[2], g.basis[2]]).toEqual([4499320, 1500000, 1500000])
 })
+
+it('月末按月估值和派息，再平衡与定投保留六个月备用金；最后卖出冲清平均成本和尾差', () => {
+  const app = createApplication({
+    initial: {
+      g: life({
+        seed: 'c',
+        a: 54,
+        m: 11,
+        job: 3,
+        focus: 3,
+        skills: Array(14).fill(121),
+        cash: 6000000,
+      }),
+    },
+  })
+  expect(app.accounts()!.finance).toMatchObject({ w: 11568, living: 2910, net: 8658 })
+  const strategy = {
+    type: 'strategy',
+    amounts: [10000000, 0, 10000000, 0, 0, 0, 0, 0, 0, 0],
+    reserve: 6,
+    rebalance: true,
+  } as const
+  expect(app.dispatch({ ...strategy, amounts: [-1] }).applied).toBe(false)
+  expect(app.dispatch(strategy).applied).toBe(true)
+  expect(
+    app.dispatch({ type: 'trade', index: 2, buy: true, amount: 1500000, confirmed: true }).applied,
+  ).toBe(true)
+  const result = app.dispatch({ type: 'advance', months: 1 }).progress.g!
+  expect(result).toMatchObject({ yield: 1125, cash: 17460, debt: 0 })
+  expect(result.port[0] + result.port[2]).toBe(1432087 + 4492323)
+  expect(Math.abs(result.port[0] - result.port[2])).toBe(0)
+  expect(result.basis[2]).toBe(2996162)
+  const sale = {
+    type: 'trade',
+    index: 2,
+    buy: false,
+    amount: result.port[2],
+    confirmed: true,
+  } as const
+  const final = app.dispatch(sale).progress.g!
+  expect([final.port[2], final.basis[2], final.rounding![2], final.realized[2]]).toEqual([
+    0, 0, 0, -66788,
+  ])
+  expect(app.dispatch({ ...strategy, now: true }).applied).toBe(true)
+  expect(app.progress().g!.port[2]).toBeGreaterThan(0)
+})
+
+it('首店按七成出资合伙，扩编与研发从现金支付，切换店长后限制调整，转让收回折价', () => {
+  const g = life({ a: 32 })
+  const people = g.people.map((p) => (p.id === 2 ? { ...p, bond: 95, trust: 85, respect: 77 } : p))
+  const app = createApplication({ initial: { g: { ...g, people } } })
+  expect(app.dispatch({ type: 'store', index: 0, partner: 82 }).applied).toBe(false)
+  expect(app.dispatch({ type: 'store', index: 0, partner: 2 }).progress.g).toMatchObject({
+    cash: 98600,
+    view: 'office',
+    biz: { partner: 2, reach: 40, quality: 45 },
+  })
+  expect(app.dispatch({ type: 'store', index: 0 }).applied).toBe(false)
+  for (const [field, value] of [
+    ['quality', 53],
+    ['staff', 1],
+    ['ad', 500],
+    ['price', 2],
+    ['mode', 2],
+  ] as const)
+    expect(app.dispatch({ type: 'manage', field, value }).applied).toBe(true)
+  expect(app.dispatch({ type: 'manage', field: 'staff', value: 0 }).applied).toBe(false)
+  expect(app.progress().g!.cash).toBe(97300)
+  const { finance, shop } = app.accounts()!
+  expect(shop.net).toBe(finance.biz)
+  const month = app.dispatch({ type: 'advance', months: 1 })
+  expect(month.progress.g).toMatchObject({
+    cash: 97300 + finance.net,
+    biz: { total: shop.net },
+    debt: 0,
+  })
+  expect(app.dispatch({ type: 'sellStore' }).progress.g).toMatchObject({
+    biz: null,
+    cash: 97720 + finance.net,
+  })
+})
+
+it('别墅、分店、合资与收购按权益计算资产和收益；转让扣除 5% 并释放场景', () => {
+  const app = createApplication({ initial: { g: life({ a: 54, cash: 6000000 }) } })
+  expect(app.dispatch({ type: 'lifestyle', index: 5 }).applied).toBe(true)
+  expect(app.dispatch({ type: 'lifestyle', index: 5 }).applied).toBe(false)
+  for (const [index, mode] of [
+    [2, 0],
+    [4, 2],
+    [6, 1],
+  ])
+    expect(app.dispatch({ type: 'branch', index, mode }).applied).toBe(true)
+  expect(app.accounts()).toMatchObject({ equity: 3720000, total: 6000000 })
+  expect(app.accounts()!.finance.biz).toBeGreaterThan(0)
+  expect(app.progress().g!.cash).toBe(2280000)
+  const sell = { type: 'holding', action: 'sell', index: 1, name: '网店 · 分店1' } as const
+  expect(app.dispatch(sell).progress.g!.cash).toBe(2289500)
+  expect(app.dispatch(sell).applied).toBe(false)
+  expect(app.dispatch({ ...sell, index: 0, name: '山景别墅' }).progress.g).toMatchObject({
+    cash: 5329500,
+    view: 'home',
+    flags: { villa: false },
+  })
+  expect(app.dispatch({ type: 'lifestyle', index: 5 }).applied).toBe(true)
+})
+
+it('融资让股不花现金，每年限一次，经营危机可整顿', () => {
+  const firm = { kind: 0, stage: 4, name: '家传酱园', rate: 0.006, value: 70000, auto: false }
+  const app = createApplication({ initial: { g: life({ cash: 0, holdings: [firm] }) } })
+  const grow = { type: 'holding', action: 'expand', index: 0, name: firm.name } as const
+  expect(app.dispatch(grow).progress.g).toMatchObject({
+    cash: 0,
+    holdings: [{ stage: 5, partnerShare: 0.7, value: 100000 }],
+  })
+  expect(app.dispatch(grow).applied).toBe(false)
+  expect(app.dispatch({ ...grow, action: 'manager' }).progress.g!.holdings[0]).toMatchObject({
+    auto: true,
+  })
+  const rescue = createApplication({ initial: { g: life({ holdings: [{ ...firm, crisis: 1 }] }) } })
+  expect(rescue.dispatch({ ...grow, action: 'repair' }).progress.g).toMatchObject({
+    cash: 94400,
+    holdings: [{ crisis: 0 }],
+  })
+})
+
+it('购房首付三成，出售不冲抵债务，还款时一并冲抵旧债；搬家扣除固定费用与精力', () => {
+  const app = createApplication({ initial: { g: life({ cash: 600000 }) } })
+  expect(app.accounts()!.housing).toEqual({ price: 385000, down: 115500 })
+  expect(app.dispatch({ type: 'housing', buy: true }).progress.g).toMatchObject({
+    cash: 484500,
+    debt: 269500,
+    house: { value: 385000 },
+  })
+  expect(app.dispatch({ type: 'housing', buy: true }).applied).toBe(false)
+  expect(app.dispatch({ type: 'housing', buy: false }).progress.g).toMatchObject({
+    cash: 869500,
+    debt: 269500,
+    house: null,
+  })
+  expect(app.dispatch({ type: 'repay' }).progress.g).toMatchObject({ cash: 600000, debt: 0 })
+  expect(app.dispatch({ type: 'move', city: '上海' }).progress.g).toMatchObject({
+    cash: 598800,
+    city: '上海',
+    energy: 80,
+  })
+  expect(app.dispatch({ type: 'move', city: '上海' }).applied).toBe(false)
+})

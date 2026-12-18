@@ -1,5 +1,6 @@
+import { manageBusiness, type BusinessOperation } from './business.ts'
 import { quote, type Order } from './trade.ts'
-import { assetAction, type AssetOperation } from './accounts.ts'
+import { accountView, assetAction, type AssetOperation } from './accounts.ts'
 import { careerView, careerAction, type CareerOperation } from './career.ts'
 import { createExploration, type ActivityOperation } from './activities.ts'
 import { simulation } from '../simulation.js'
@@ -25,6 +26,7 @@ type Gameplay =
   | ActivityOperation
   | { type: 'start'; hero: Hero; slot?: number; overwrite?: boolean }
   | AssetOperation
+  | BusinessOperation
   | CareerOperation
   | MonthOperation
   | { type: 'choose'; ref: string; index: number; field?: number }
@@ -50,6 +52,7 @@ export function createApplication(options: Options = {}) {
     ready,
     backup,
     career,
+    accounts,
     quote: previewOrder,
     scene,
     practiceMenu,
@@ -62,6 +65,7 @@ export function createApplication(options: Options = {}) {
     ready,
     backup,
     career,
+    accounts,
     quote: previewOrder,
     scene,
     practiceMenu,
@@ -137,8 +141,24 @@ export function attachApplication(engine: Simulation, options: Options) {
       operation.type === 'project'
     )
       return careerAction(engine, operation)
-    else if (operation.type === 'item' || operation.type === 'trade')
+    else if (
+      operation.type === 'move' ||
+      operation.type === 'housing' ||
+      operation.type === 'repay' ||
+      operation.type === 'strategy' ||
+      operation.type === 'item' ||
+      operation.type === 'trade'
+    )
       return assetAction(engine, operation)
+    else if (
+      operation.type === 'holding' ||
+      operation.type === 'lifestyle' ||
+      operation.type === 'branch' ||
+      operation.type === 'store' ||
+      operation.type === 'manage' ||
+      operation.type === 'sellStore'
+    )
+      return manageBusiness(engine, operation)
     else return manageMonth(engine, operation)
     return null
   }
@@ -174,6 +194,7 @@ export function attachApplication(engine: Simulation, options: Options) {
   return {
     dispatch,
     progress,
+    accounts: () => accountView(engine),
     career: () => careerView(engine),
     quote: (order: Order) => quote(engine, order),
     ...saves,

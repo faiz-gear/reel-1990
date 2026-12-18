@@ -1,3 +1,4 @@
+import { promotion } from './career.ts'
 import type { Simulation, Story } from './model'
 import { freeze } from './saves.ts'
 
@@ -22,6 +23,15 @@ export function summary(engine: Simulation) {
     skill: g.skills[g.focus],
     job: g.job,
     retired: !!g.retired,
+    enrolled: engine.enrolled(),
+    promotion: !!promotion(engine)?.ready,
+    spouse: g.spouse,
+    children: g.spouse < 0 ? 0 : engine.children().length,
+    strategy: g.strategy.slice(),
+    reserve: g.reserve,
+    rebalance: !!g.rules.rebalance,
+    business: !!g.biz,
+    holdings: g.holdings.length,
     story: story
       ? {
           title: story.t,

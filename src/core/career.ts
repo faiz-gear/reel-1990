@@ -35,7 +35,7 @@ export interface Employment {
   title(): string
   changeJob(index: number): boolean
 }
-function promotion(engine: Simulation) {
+export function promotion(engine: Simulation) {
   const g = engine.g!
   if (g.job < 0 || g.retired || g.level >= 3) return null
   const xp = [75, 180, 330][g.level],

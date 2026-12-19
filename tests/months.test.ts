@@ -92,7 +92,11 @@ it('只配置一条普通事件即可按年龄触发并学习专长', () => {
   const app = createApplication({ initial, content: [sample] })
   const { progress } = app.dispatch({ type: 'advance', months: 1 })
   expect(progress.g!.story).toMatchObject({ node: 9001, t: '阅览室的一天' })
-  const read = app.dispatch({ type: 'choose', index: 0, ref: progress.g!.story!.ref })
+  const resumed = createApplication({ content: [sample] })
+  const preview = resumed.dispatch({ type: 'previewImport', json: JSON.stringify(app.backup()) })
+  expect(preview.applied).toBe(true)
+  expect(resumed.dispatch({ type: 'import', token: preview.preview!.token }).applied).toBe(true)
+  const read = resumed.dispatch({ type: 'choose', index: 0, ref: progress.g!.story!.ref })
   expect(read.progress.g!.skills[3]).toBeGreaterThan(initial.g.skills[3])
   const young = createApplication({ initial: { g: { ...initial.g, a: 10 } }, content: [sample] })
   expect(young.dispatch({ type: 'advance', months: 1 }).progress.g!.story).toBeNull()
@@ -466,4 +470,50 @@ it('请教最亲近的成年朋友需 10 精力，准备中的建议随备份恢
   expect(restored.dispatch({ type: 'advance', months: 3 }).progress.g!.story?.b).toContain(
     '沈夏帮你理清了思路',
   )
+})
+
+it('第六个选项及其待办按当前剧情配置读回，拒绝越界分支', async () => {
+  const cat = plots.find((p) => p.id === 152)!
+  const paw = plots.find((p) => p.id === 153)!
+  const content = [
+    { ...cat, options: [...cat.options, '给它洗澡', '带它散步', '给它梳毛', '做猫窝 j5'] },
+    paw,
+  ]
+  const initial = fixture('cat0', { a: 26, m: 1, season: [2], cash: 4000, lastTurn: 24192 })
+  const app = createApplication({ initial, content })
+  const story = app.dispatch({ type: 'advance', months: 1 }).progress.g!.story!
+  expect(story.choices[5].l).toBe('做猫窝')
+  const chosen = app.dispatch({ type: 'choose', index: 5, ref: story.ref })
+  expect(chosen.progress.g!.agenda).toMatchObject([{ origin: 152, node: 153, selected: 5 }])
+  const json = JSON.stringify(app.backup())
+  const cold = createApplication({
+    content,
+    storage: {
+      async read() {
+        return JSON.parse(json)
+      },
+      async write() {},
+    },
+  })
+  await cold.ready
+  expect(cold.status()).toBe('saved')
+  expect(cold.backup()).toEqual(JSON.parse(json))
+  expect(createApplication().dispatch({ type: 'previewImport', json }).applied).toBe(false)
+})
+
+it('新增行业可以被同一份剧情配置引用', async () => {
+  const { catalog } = await import('../src/content/catalog')
+  const custom = structuredClone(catalog)
+  custom.jobs.push({ ...custom.jobs[4], id: 14, name: '钟表制作' })
+  const content = [
+    { ...sample, options: ['做钟表 m14', '选专长 F14'] },
+    { ...sample, id: 9002, kind: 'job14' },
+  ]
+  const app = createApplication({ catalog: custom, content })
+  const opened = app.dispatch({
+    type: 'start',
+    hero: { name: '刘洋', seed: 'job0', o: 0, f: 0, gift: 1, quest: 2, begin: 35, mode: 0 },
+  })
+  expect(opened.progress.g!.skills).toHaveLength(15)
+  expect(() => createApplication({ content })).toThrow()
 })

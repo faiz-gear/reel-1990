@@ -1,9 +1,10 @@
-import { defaultContent, readContent, effectKeys } from './content.ts'
+import { defaultContent, readContent, effectKeys, ticket } from './content.ts'
 import type * as M from './model'
 import type { Context } from './session'
 export default function almanac(ctx: Context) {
-  const { nodes, byId } = ctx.content ? readContent(ctx.content) : defaultContent
-  const ticket = 138
+  const { nodes, byId } = ctx.content
+    ? readContent(ctx.content, ctx.data.jobs.length)
+    : defaultContent
   const key = (id: number) => 'node-' + id
   const storyTitle = (id: string) =>
     id.startsWith('node-') ? (byId.get(Number(id.slice(5)))?.t ?? '往日片段') : id
@@ -120,7 +121,7 @@ export default function almanac(ctx: Context) {
       s.b = q.prev + '。当年的失误让你更谨慎了。' + n.b
       for (const c of s.choices) c.e.eye = (c.e.eye || 0) + 3
     }
-    if (q.origin === ticket) {
+    if (q.origin === ticket && q.selected < 5) {
       const choices: [string, M.Effect][] = [
         ['带着老同学回来做志愿者', { rep: 9, eq: 7 }],
         ['把捐出的机房接通县图书馆', { learn: [3, 9], rep: 14 }],
@@ -201,7 +202,7 @@ export default function almanac(ctx: Context) {
   function finishNode(s: M.Story, c: M.Choice, i: number, r: M.Resolution) {
     const n = byId.get(s.node ?? -1)
     if (!n) return
-    if (n.after && (i !== 2 || n.id === ticket)) {
+    if (n.after && (i !== 2 || n.id === ticket) && (i < n.options.length || c.e.branch != null)) {
       const later = 18 + ctx.data.R(47 * ctx.engine.rnd('later' + n.id))
       const prev = '那年在「' + s.t + '」你选了“' + c.l + '”' + (r.fail ? '，却没能如愿' : '')
       ctx.life.defer(later, {
@@ -334,6 +335,7 @@ export default function almanac(ctx: Context) {
   }
   return {
     effectKeys,
+    byId,
     nodes,
     storyTitle,
     nodeChoice,

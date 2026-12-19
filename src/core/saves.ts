@@ -1,4 +1,3 @@
-import { parseBackup } from './backup.ts'
 import type { Life, Library, Progress, Snapshot } from './model'
 
 interface SavedLife {
@@ -49,6 +48,7 @@ export function createSaves(
   engine: Progress,
   { storage, onStatus, now = Date.now }: SaveOptions,
   onChangeLife: () => void,
+  parseBackup: (source: unknown) => Backup,
 ) {
   let slots: Backup['slots'] = [null, null, null]
   let status: SaveStatus = 'memory'

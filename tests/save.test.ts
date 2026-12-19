@@ -319,3 +319,32 @@ it('同一进行中的一生不能占两档，片尾另存允许保留同一卷'
     true,
   )
 })
+
+it('当前剧情、待办和岔路中的子女剧情必须引用实际子女', () => {
+  const app = createApplication()
+  app.dispatch({ type: 'start', hero: { ...hero, begin: 6 } })
+  const before = app.backup()!
+  const slot = before.slots[0]!
+  const g = slot.g
+  for (const pid of [undefined, 2]) {
+    const story = { ...g.story!, node: 194, tag: 'child', pid }
+    for (const damaged of [
+      { ...slot, g: { ...g, story } },
+      { ...slot, g: { ...g, agenda: [{ story, at: 24100 }] } },
+      {
+        ...slot,
+        g: {
+          ...g,
+          agenda: [
+            { node: 195, origin: 194, selected: 0, pid, prev: '旧事', failed: false, at: 24100 },
+          ],
+        },
+      },
+      { ...slot, forks: [{ ...g, story }] },
+    ]) {
+      const json = JSON.stringify({ ...before, slots: [damaged, null, null] })
+      expect(app.dispatch({ type: 'previewImport', json }).applied).toBe(false)
+    }
+  }
+  expect(app.backup()).toEqual(before)
+})

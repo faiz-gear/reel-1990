@@ -1,4 +1,4 @@
-import { casting } from './backup.ts'
+import { schemasFor } from './backup.ts'
 import { view } from './view.ts'
 import { summary } from './summary.ts'
 import { familyView, familyAction, type FamilyOperation } from './household.ts'
@@ -50,7 +50,8 @@ export function createApplication(options: Options = {}) {
   })
 
   const exploration = createExploration(engine)
-  const saves = createSaves(engine, options, exploration.invalidate)
+  const { casting, parseBackup } = schemasFor(engine)
+  const saves = createSaves(engine, options, exploration.invalidate, parseBackup)
 
   let cached: Snapshot<Progress> | undefined
   let lastLife = engine.g

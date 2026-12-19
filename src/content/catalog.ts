@@ -1,7 +1,8 @@
-// 数组下标是存档引用的编号。新增内容追加到末尾，已有条目不换序。
+// 编号从 0 连续分配，排序与标题可调整，新增条目使用下一个编号。
 export const catalog = {
   jobs: [
     {
+      id: 0,
       name: '教育',
       attribute: 'iq',
       titles: '助教|班主任|教研组长|名师',
@@ -15,6 +16,7 @@ export const catalog = {
       retrain: 60,
     },
     {
+      id: 1,
       name: '音乐',
       attribute: 'art',
       titles: '琴房助理|驻场乐手|制作人|作曲家',
@@ -26,6 +28,7 @@ export const catalog = {
       icon: 'guitar',
     },
     {
+      id: 2,
       name: '商贸',
       attribute: 'cha',
       titles: '店员|销售经理|区域经理|品牌主理人',
@@ -37,6 +40,7 @@ export const catalog = {
       icon: 'asset',
     },
     {
+      id: 3,
       name: '计算机',
       attribute: 'iq',
       titles: '机房学徒|开发工程师|技术负责人|首席架构师',
@@ -48,6 +52,7 @@ export const catalog = {
       icon: 'pc',
     },
     {
+      id: 4,
       name: '制造',
       attribute: 'will',
       titles: '学徒工|维修师|技术骨干|高级技师',
@@ -59,6 +64,7 @@ export const catalog = {
       icon: 'radio',
     },
     {
+      id: 5,
       name: '烹饪',
       attribute: 'eye',
       titles: '后厨学徒|厨师|主厨|菜系传承人',
@@ -70,6 +76,7 @@ export const catalog = {
       icon: 'gift',
     },
     {
+      id: 6,
       name: '医疗',
       attribute: 'will',
       titles: '住院医师|主治医师|副主任医师|主任医师',
@@ -81,6 +88,7 @@ export const catalog = {
       icon: 'heart',
     },
     {
+      id: 7,
       name: '运动',
       attribute: 'fit',
       titles: '陪练|运动员|教练|总教练',
@@ -92,6 +100,7 @@ export const catalog = {
       icon: 'bike',
     },
     {
+      id: 8,
       name: '写作',
       attribute: 'art',
       titles: '校对员|编辑|专栏作家|出版人',
@@ -103,6 +112,7 @@ export const catalog = {
       icon: 'log',
     },
     {
+      id: 9,
       name: '影像',
       attribute: 'eye',
       titles: '摄影助理|摄影师|导演|制片人',
@@ -114,6 +124,7 @@ export const catalog = {
       icon: 'camera',
     },
     {
+      id: 10,
       name: '公共服务',
       attribute: 'eq',
       titles: '办事员|业务骨干|科室负责人|资深专员',
@@ -126,6 +137,7 @@ export const catalog = {
       exam: '招录笔试',
     },
     {
+      id: 11,
       name: '农业',
       attribute: 'fit',
       titles: '种植户|农技员|合作社理事|育种专家',
@@ -137,6 +149,7 @@ export const catalog = {
       icon: 'sprout',
     },
     {
+      id: 12,
       name: '财会',
       attribute: 'eye',
       titles: '出纳|会计|财务经理|财务总监',
@@ -150,6 +163,7 @@ export const catalog = {
       retrain: 60,
     },
     {
+      id: 13,
       name: '设计',
       attribute: 'art',
       titles: '美工|设计师|美术指导|设计总监',
@@ -163,6 +177,7 @@ export const catalog = {
   ],
   items: [
     {
+      id: 0,
       name: '收音机',
       price: 35,
       age: 3,
@@ -171,6 +186,7 @@ export const catalog = {
       skills: [1],
     },
     {
+      id: 1,
       name: '自行车',
       price: 240,
       age: 6,
@@ -179,6 +195,7 @@ export const catalog = {
       energy: 10,
     },
     {
+      id: 2,
       name: '家用电脑',
       price: 3900,
       age: 10,
@@ -188,6 +205,7 @@ export const catalog = {
       side: 1.45,
     },
     {
+      id: 3,
       name: '吉他',
       price: 460,
       age: 12,
@@ -196,6 +214,7 @@ export const catalog = {
       skills: [1],
     },
     {
+      id: 4,
       name: '相机',
       price: 1250,
       age: 15,
@@ -204,6 +223,7 @@ export const catalog = {
       skills: [9, 13],
     },
     {
+      id: 5,
       name: '私家车',
       price: 95000,
       age: 20,
@@ -213,6 +233,7 @@ export const catalog = {
       maintenance: 480,
     },
     {
+      id: 6,
       name: '翻新老屋',
       price: 38000,
       age: 22,
@@ -221,6 +242,7 @@ export const catalog = {
       happy: 9,
     },
     {
+      id: 7,
       name: '工作台',
       price: 2300,
       age: 16,
@@ -230,14 +252,14 @@ export const catalog = {
     },
   ],
   stores: [
-    ['早点摊', 2000, 5, 700, 2600, 18],
-    ['修理铺', 7500, 4, 1100, 4900, 18],
-    ['网店', 5000, 2, 850, 4300, 18],
-    ['软件工作室', 18000, 3, 3200, 9600, 20],
-    ['照相馆', 12000, 9, 2400, 7100, 18],
-    ['社区餐馆', 50000, 5, 6500, 16800, 18],
-    ['设计事务所', 25000, 13, 4300, 12100, 21],
-    ['独立制片室', 60000, 9, 7600, 20700, 26],
-    ['智慧农场', 45000, 11, 5500, 14300, 25],
+    { id: 0, name: '早点摊', price: 2000, job: 5, rent: 700, sales: 2600, age: 18 },
+    { id: 1, name: '修理铺', price: 7500, job: 4, rent: 1100, sales: 4900, age: 18 },
+    { id: 2, name: '网店', price: 5000, job: 2, rent: 850, sales: 4300, age: 18 },
+    { id: 3, name: '软件工作室', price: 18000, job: 3, rent: 3200, sales: 9600, age: 20 },
+    { id: 4, name: '照相馆', price: 12000, job: 9, rent: 2400, sales: 7100, age: 18 },
+    { id: 5, name: '社区餐馆', price: 50000, job: 5, rent: 6500, sales: 16800, age: 18 },
+    { id: 6, name: '设计事务所', price: 25000, job: 13, rent: 4300, sales: 12100, age: 21 },
+    { id: 7, name: '独立制片室', price: 60000, job: 9, rent: 7600, sales: 20700, age: 26 },
+    { id: 8, name: '智慧农场', price: 45000, job: 11, rent: 5500, sales: 14300, age: 25 },
   ],
 }

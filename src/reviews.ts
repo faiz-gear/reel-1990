@@ -71,32 +71,32 @@ export default function installReviews(reel: Reel) {
       !reel.g.done &&
       !reel.urgentMail()
     ) {
-      reel.ui.$('.reviewSheet article')!.addEventListener('wheel', cancelAuto, { once: true })
-      countDown(reel.ui.$('.readTime'), reel.g.rules.review || 5, proceed, '秒后继续 · A 关闭自动')
+      countDown('readTime', reel.g.rules.review || 5, proceed, '秒后继续 · A 关闭自动')
     }
   }
 
   // Advance after a response only. Navigation, interaction and hidden tabs interrupt the countdown.
   let autoTimer = 0
   function cancelAuto() {
-    const autoWasRunning = !!autoTimer
     clearInterval(autoTimer)
     autoTimer = 0
-    const label = autoWasRunning ? reel.ui.$('.autoCount') : null
-    if (label) label.textContent = '自动已暂停 · N 继续'
-    const caption = reel.ui.$('.readTime')
-    if (caption) caption.textContent = '下一幕'
+    reel.projection.autoCount = ''
+    reel.projection.readTime = '下一幕'
   }
-  function countDown(el: HTMLElement | null, seconds: number, done: () => void, label: string) {
+  function countDown(
+    field: 'readTime' | 'autoCount',
+    seconds: number,
+    done: () => void,
+    label: string,
+  ) {
     cancelAuto()
     const run = reel.g,
       current = reel.ui.page
-    if (!el || document.hidden || !reel.saveOk) return
+    if (document.hidden || !reel.saveOk) return
     const until = performance.now() + seconds * 1000
     function tick() {
       if (timer !== autoTimer) return
       if (
-        !el?.isConnected ||
         run !== reel.g ||
         current !== reel.ui.page ||
         !reel.studio.prefs.auto ||
@@ -109,7 +109,7 @@ export default function installReviews(reel: Reel) {
       if (remaining <= 0) {
         cancelAuto()
         done()
-      } else el.textContent = remaining + ' ' + label
+      } else reel.projection[field] = remaining + ' ' + label
     }
     const timer = window.setInterval(tick, 120)
     autoTimer = timer
@@ -125,14 +125,14 @@ export default function installReviews(reel: Reel) {
       reel.urgentMail()
     )
       return
-    countDown(reel.ui.$('.autoCount'), 3, () => reel.play.goTime(1200, true), '秒后快进 · A 关闭')
+    countDown('autoCount', 3, () => reel.play.goTime(1200, true), '秒后快进 · A 关闭')
   }
   window.addEventListener('pagehide', cancelAuto)
   function toggleAuto() {
     reel.studio.prefs.auto = !reel.studio.prefs.auto
     cancelAuto()
     if (reel.ui.page === '成长回顾') {
-      reel.ui.$('.readTime')!.textContent = reel.studio.prefs.auto ? '下次自动快进' : '已切回手动'
+      reel.projection.readTime = reel.studio.prefs.auto ? '下次自动快进' : '已切回手动'
       return
     }
     if (reel.ui.page === '时间放映速度' && !reel.studio.prefs.auto) return reel.play.jump()
@@ -145,7 +145,6 @@ export default function installReviews(reel: Reel) {
   return {
     reviewPeriod,
     cancelAuto,
-    countDown,
     queueNext,
     toggleAuto,
     get autoTimer() {

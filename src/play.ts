@@ -17,7 +17,6 @@ export default function installPlay(reel: Reel) {
     reel.reviews.cancelAuto()
     if (reel.g.story) {
       reel.studio.folded = false
-      reel.studio.showStage()
       return reel.ui.toast('请先决定眼前的事')
     }
     const run = (acceptGap = false) => {
@@ -199,17 +198,12 @@ export default function installPlay(reel: Reel) {
         reel.render.stage.go(x / 100, y / 100, () => interact(action)),
       onInfo: () => (life.a < 3 ? reel.ui.help() : reel.panels.panel('plan')),
       onFold: reel.studio.toggleStory,
+      onExplore: reel.studio.explore,
       onAuto: reel.reviews.toggleAuto,
+      onVnodeBeforeUnmount: reel.reviews.cancelAuto,
       onJump: jump,
       onYear: () => goTime(12 - life.m),
-      onPrompt() {
-        reel.studio.folded = false
-        reel.studio.showStage()
-        reel.ui.$('.opts button:enabled')?.focus()
-      },
     })
-    reel.studio.showStage()
-    reel.studio.markOpening()
     reel.render.stage.initLand()
     if (alerts.length) reel.ui.toast(alerts.slice(-4).join('　·　'))
   }

@@ -50,7 +50,6 @@ export default function installUi(reel: Reel) {
     root.style.setProperty('--stageH', stageH + 'px')
     root.style.height = h + 'px'
     root.style.transform = 'translate(-50%,-50%) scale(' + ratio + ')'
-    if ($('.story')) reel.studio.markOpening()
   }
   window.addEventListener('resize', fit)
   fit()
@@ -72,7 +71,7 @@ export default function installUi(reel: Reel) {
     reel.render.stage.cancelMove()
     page = ''
     reel.release('main')
-    $('main')!.className = mode
+    $('main')!.className = mode === 'game' ? '' : mode
     reel.render.stage.drawBack(k)
     if (mode !== 'game') reel.render.stage.resetPan()
   }
@@ -102,6 +101,8 @@ export default function installUi(reel: Reel) {
       size,
       back,
       onClose: closePanel,
+      onInterrupt: reel.reviews.cancelAuto,
+      onVnodeBeforeUnmount: reel.reviews.cancelAuto,
     })
     reel.studio.dialogUX(tab === $('.sheet .tabs .on')?.textContent ? top : 0, old)
   }

@@ -10,7 +10,7 @@ defineProps<{
   properties: Record<string, unknown>
   back?: (() => void) | null
 }>()
-defineEmits<{ close: [] }>()
+defineEmits<{ close: []; interrupt: [] }>()
 </script>
 <template>
   <div class="scrim" @pointerdown.self="$emit('close')">
@@ -35,7 +35,7 @@ defineEmits<{ close: [] }>()
           </button>
         </div>
       </header>
-      <article><component :is="body" v-bind="properties" /></article>
+      <article @wheel="$emit('interrupt')"><component :is="body" v-bind="properties" /></article>
     </section>
   </div>
 </template>

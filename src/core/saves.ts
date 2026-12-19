@@ -1,4 +1,3 @@
-import { parseBackup } from './backup.ts'
 import type { Life, Library, Progress, Snapshot } from './model'
 
 interface SavedLife {
@@ -45,7 +44,12 @@ export function freeze<T>(value: T): Snapshot<T> {
   return value as Snapshot<T>
 }
 
-export function createSaves(engine: Progress, { storage, onStatus, now = Date.now }: SaveOptions) {
+export function createSaves(
+  engine: Progress,
+  { storage, onStatus, now = Date.now }: SaveOptions,
+  onChangeLife: () => void,
+  parseBackup: (source: unknown) => Backup,
+) {
   let slots: Backup['slots'] = [null, null, null]
   let status: SaveStatus = 'memory'
   let revision = 0
@@ -65,6 +69,7 @@ export function createSaves(engine: Progress, { storage, onStatus, now = Date.no
       g: selected?.g ?? null,
       forks: selected?.forks ?? [],
     })
+    onChangeLife()
   }
   async function open() {
     if (!storage) return
@@ -173,6 +178,7 @@ export function createSaves(engine: Progress, { storage, onStatus, now = Date.no
       if (!item) return '没有找到这卷存档'
       if (slot !== engine.slot) {
         Object.assign(engine, { g: item.g, forks: item.forks, slot })
+        onChangeLife()
         commit(false)
       }
       return null
@@ -186,6 +192,7 @@ export function createSaves(engine: Progress, { storage, onStatus, now = Date.no
       if (!engine.g.done) engine.g.runid = uniqueId('copy-' + now())
       engine.forks = structuredClone(engine.forks)
       engine.slot = slot
+      onChangeLife()
       commit()
       return null
     }
@@ -198,6 +205,7 @@ export function createSaves(engine: Progress, { storage, onStatus, now = Date.no
     engine.g.runid = uniqueId('fork-' + now(), fork.runid)
     engine.forks = structuredClone(source.slice(0, op.index + 1))
     engine.slot = op.slot
+    onChangeLife()
     commit()
     return null
   }

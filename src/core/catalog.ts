@@ -4,6 +4,7 @@ const text = z.string().trim().min(1)
 const value = z.int().nonnegative()
 const skill = value.max(250)
 const job = z.strictObject({
+  id: value,
   name: text,
   icon: text,
   attribute: z.enum(['iq', 'fit', 'art', 'eq', 'will', 'cha', 'eye']),
@@ -17,6 +18,7 @@ const job = z.strictObject({
   exam: z.enum(['试讲', '账务实操', '招录笔试']).optional(),
 })
 const item = z.strictObject({
+  id: value,
   name: text,
   icon: text,
   price: value.positive(),
@@ -28,33 +30,43 @@ const item = z.strictObject({
   side: z.number().positive().optional(),
   happy: value.optional(),
 })
-const store = z.tuple([text, value.positive(), value, value, value, value.min(18)])
+const store = z.strictObject({
+  id: value,
+  name: text,
+  price: value.positive(),
+  job: value,
+  rent: value,
+  sales: value,
+  age: value.min(18),
+})
+function indexed<T extends z.ZodType<{ id: number; name: string }>>(entry: T, min: number) {
+  return z
+    .array(entry)
+    .min(min)
+    .transform((rows) => rows.sort((a, b) => a.id - b.id))
+    .refine((rows) => rows.every((row, i) => row.id === i), '编号必须唯一且从 0 连续分配')
+    .refine((rows) => new Set(rows.map((row) => row.name)).size === rows.length, '名称重复')
+}
 const schema = z
   .strictObject({
-    jobs: z.array(job).min(14),
-    items: z.array(item).min(8),
-    stores: z.array(store).min(9),
+    jobs: indexed(job, 14),
+    items: indexed(item, 8),
+    stores: indexed(store, 9),
   })
   .superRefine(({ jobs, items, stores }, ctx) => {
     function check(ref: number, path: (string | number)[]) {
       if (!jobs[ref]) ctx.addIssue({ code: 'custom', path, message: '无效的职业编号 ' + ref })
     }
     items.forEach((it, i) => it.skills?.forEach((id) => check(id, ['items', i, 'skills'])))
-    stores.forEach((s, i) => check(s[2], ['stores', i, 2]))
-    for (const [name, labels] of Object.entries({
-      jobs: jobs.map((j) => j.name),
-      items: items.map((it) => it.name),
-      stores: stores.map((s) => s[0]),
-    })) {
-      if (new Set(labels).size !== labels.length)
-        ctx.addIssue({ code: 'custom', path: [name], message: '名称重复' })
-    }
+    stores.forEach((s, i) => check(s.job, ['stores', i, 'job']))
   })
 export function readCatalog(input: unknown) {
   const { jobs, items, stores } = schema.parse(input)
   return {
     items,
-    stores,
+    stores: stores.map(
+      ({ name, price, job, rent, sales, age }) => [name, price, job, rent, sales, age] as const,
+    ),
     requirements: jobs,
     jobs: jobs.map(
       (j) => [j.name, j.attribute, j.titles, j.assignment, j.salary, j.degree, j.skills] as const,

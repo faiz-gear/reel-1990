@@ -625,3 +625,77 @@ it('年内扩张失利的支出不能因重试返还，整顿后仍须等到下�
   })
   expect(app.dispatch(order).applied).toBe(false)
 })
+
+it('单身收养的子女也计入精简进度', () => {
+  const app = createApplication({ initial: { g: life({ a: 35 }) } })
+  const result = app.dispatch({ type: 'welcome', kind: '收养' }, 'summary')
+  expect(result.progress).toMatchObject({ spouse: -1, children: 1 })
+  expect(app.family()!.children).toHaveLength(1)
+})
+
+it('重排物件、行业和店铺后仍能按原编号购买电脑、制造业入职和开早点摊', async () => {
+  const { catalog } = await import('../src/content/catalog')
+  const changed = structuredClone(catalog)
+  changed.jobs.reverse()
+  changed.items.reverse()
+  changed.stores.reverse()
+  const app = createApplication({ catalog: changed, initial: { g: life() } })
+  expect(app.view.items[2].name).toBe('家用电脑')
+  expect(app.dispatch({ type: 'item', index: 2 }).progress.g!.cash).toBe(96100)
+  expect(app.career()!.offers[4].name).toBe('制造')
+  expect(app.dispatch({ type: 'job', index: 4 }).applied).toBe(true)
+  expect(app.dispatch({ type: 'store', index: 0 }).progress.g!.cash).toBe(94100)
+  expect(app.view.stores[0][0]).toBe('早点摊')
+  expect(() =>
+    createApplication({
+      catalog: { ...changed, items: [...changed.items, { ...changed.items[0], name: '复制品' }] },
+    }),
+  ).toThrow()
+})
+
+it('35 岁从配置扩充行业、便携收音机与店铺，购买入职后整份备份能导入并重载', async () => {
+  const { catalog } = await import('../src/content/catalog')
+  const custom = structuredClone(catalog)
+  custom.items.push({ ...custom.items[0], id: 8, name: '便携收音机' })
+  custom.jobs.push({ ...custom.jobs[4], id: 14, name: '钟表制作' })
+  custom.stores.push({ ...custom.stores[0], id: 9, name: '修表店', job: 14 })
+  const app = createApplication({ catalog: custom })
+  const hero = { name: '刘洋', seed: 'job0', o: 0, f: 0, gift: 1, quest: 2, begin: 35, mode: 0 }
+  expect(app.dispatch({ type: 'start', hero }).applied).toBe(true)
+  expect(app.dispatch({ type: 'item', index: 8 }).applied).toBe(true)
+  expect(app.dispatch({ type: 'job', index: 14 }).applied).toBe(true)
+  expect(app.dispatch({ type: 'store', index: 9 }).applied).toBe(true)
+  const json = JSON.stringify(app.backup())
+  const restored = createApplication({ catalog: custom })
+  const preview = restored.dispatch({ type: 'previewImport', json })
+  expect(preview.applied).toBe(true)
+  expect(restored.dispatch({ type: 'import', token: preview.preview!.token }).applied).toBe(true)
+  const cold = createApplication({
+    catalog: custom,
+    storage: {
+      async read() {
+        return restored.backup()
+      },
+      async write() {},
+    },
+  })
+  await cold.ready
+  expect(cold.progress().g).toMatchObject({ job: 14, items: [8], biz: { kind: 9 } })
+  expect(cold.backup()).toEqual(JSON.parse(json))
+  expect(createApplication().dispatch({ type: 'previewImport', json }).applied).toBe(false)
+})
+
+it('投资与扩张预览按当前现金、年份和阶段给出实际报价与拒绝原因', () => {
+  const app = createApplication({ initial: { g: life({ cash: 4000 }) } })
+  const deals = app.accounts()!.branches[0]
+  expect(deals.map((q) => q.price)).toEqual([4000, 36000, 10000])
+  const bid = { type: 'branch', index: 0, mode: 1 } as const
+  expect(deals[1].reason).toBe('资金不足')
+  expect(app.dispatch(bid).reason).toBe(deals[1].reason)
+  expect(app.dispatch({ ...bid, mode: 0 }).progress.g!.cash).toBe(0)
+  const offer = app.accounts()!.holdings[0]
+  expect(offer).toMatchObject({ fee: 2320, expand: '资金不足' })
+  expect(
+    app.dispatch({ type: 'holding', index: 0, name: '早点摊 · 分店1', action: 'expand' }).reason,
+  ).toBe(offer.expand)
+})

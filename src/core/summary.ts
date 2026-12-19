@@ -26,7 +26,7 @@ export function summary(engine: Simulation) {
     enrolled: engine.enrolled(),
     promotion: !!promotion(engine)?.ready,
     spouse: g.spouse,
-    children: g.spouse < 0 ? 0 : engine.children().length,
+    children: engine.children().length,
     strategy: g.strategy.slice(),
     reserve: g.reserve,
     rebalance: !!g.rules.rebalance,

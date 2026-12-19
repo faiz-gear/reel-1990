@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ART } from '../art.ts'
 import CareerTabs from './CareerTabs.vue'
 import Icon from './Icon.vue'
@@ -7,7 +7,7 @@ import { yuan, signed } from './money'
 import type { Life, Snapshot } from '../core/model'
 import type { Catalog } from '../core/catalog'
 import type { accountView } from '../core/accounts'
-import { holdingTerms, type BusinessOperation } from '../core/business'
+import type { BusinessOperation } from '../core/business'
 const props = defineProps<{
   view: string
   g: Snapshot<Life>
@@ -28,11 +28,11 @@ const b = g.biz
 const shop = props.accounts.shop
 const selected = stores[props.index]
 const mode = ref(0)
-const cost = (price: number) => price * [2, 18, 5][mode.value]
+const deals = computed(() => props.accounts.branches.map((offers) => offers[mode.value]))
 function adjust(field: 'mode' | 'price' | 'staff' | 'ad' | 'quality', value: number) {
   emit('action', { type: 'manage', field, value })
 }
-const holdings = g.holdings.map((b, index) => ({ b, index, ...holdingTerms(b) }))
+const holdings = g.holdings.map((b, index) => ({ b, index, ...props.accounts.holdings[index] }))
 function act(index: number, action: 'repair' | 'manager' | 'sell' | 'expand') {
   const { b, fee, price } = holdings[index]
   const op = { type: 'holding', index, action, name: b.name! } as const
@@ -62,7 +62,7 @@ function act(index: number, action: 'repair' | 'manager' | 'sell' | 'expand') {
       <button class="primary" @click="emit('open', 'deals')">投资新项目</button>
     </div>
     <p>每家公司每年可尝试扩张一次，失利会暂时亏损。委托经理人可以减少亲自投入的时间。</p>
-    <div v-for="{ b: h, index: i, value, fee } in holdings" :key="i" class="item">
+    <div v-for="{ b: h, index: i, value, fee, repair, expand } in holdings" :key="i" class="item">
       <div class="fill">
         <b>{{ h.name }} · {{ h.type ? '出租房产' : tiers[h.stage] }}</b>
         <small
@@ -76,13 +76,20 @@ function act(index: number, action: 'repair' | 'manager' | 'sell' | 'expand') {
         >
       </div>
       <template v-if="!h.type">
-        <button v-if="h.crisis" class="primary" :disabled="fee > g.cash" @click="act(i, 'repair')">
+        <button
+          v-if="h.crisis"
+          class="primary"
+          :disabled="!!repair"
+          :title="repair ?? undefined"
+          @click="act(i, 'repair')"
+        >
           整顿 {{ yuan(fee) }}
         </button>
         <button
           v-else-if="h.stage < 6"
           class="primary"
-          :disabled="h.lastYear === g.a + g.born || (fee > g.cash && h.stage !== 4)"
+          :disabled="!!expand"
+          :title="expand ?? undefined"
           @click="act(i, 'expand')"
         >
           {{ h.stage === 4 ? '融资让股' : h.stage === 5 ? '准备上市' : '扩张' }}
@@ -117,23 +124,23 @@ function act(index: number, action: 'repair' | 'manager' | 'sell' | 'expand') {
         ][mode]
       }}
     </p>
-    <div v-for="([name, price, , , , age], i) in stores" :key="name" class="item">
+    <div v-for="({ name, price, reason }, i) in deals" :key="name" class="item">
       <div class="fill">
-        <b>{{ name }}</b><small>投入 {{ yuan(cost(price)) }}</small>
+        <b>{{ name }}</b><small>投入 {{ yuan(price) }}</small>
       </div>
       <button
         class="primary"
-        :disabled="g.a < age || cost(price) > g.cash"
+        :disabled="!!reason"
         @click="
           emit(
             'action',
             { type: 'branch', index: i, mode },
             '投资' + name + '？',
-            '本次支付 ' + yuan(cost(price)) + '。经营可能亏损。',
+            '本次支付 ' + yuan(price) + '。经营可能亏损。',
           )
         "
       >
-        {{ g.a < age ? age + ' 岁开放' : '投资' }}
+        {{ reason || '投资' }}
       </button>
     </div></template
   >

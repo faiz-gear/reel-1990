@@ -302,3 +302,49 @@ it('剧情后续必须指向其前置剧情配置的节点', () => {
   expect(attempt(152).applied).toBe(true)
   expect(attempt(155).applied).toBe(false)
 })
+
+it('同一进行中的一生不能占两档，片尾另存允许保留同一卷', () => {
+  const app = createApplication()
+  const opened = app.dispatch({ type: 'start', hero })
+  app.dispatch({ type: 'choose', ref: opened.progress.g!.story!.ref, index: 0 })
+  const before = app.backup()!
+  const duplicate = { ...before, slots: [before.slots[0], before.slots[0], null] }
+  expect(app.dispatch({ type: 'previewImport', json: JSON.stringify(duplicate) }).applied).toBe(
+    false,
+  )
+  expect(app.backup()).toEqual(before)
+  expect(app.dispatch({ type: 'advance', months: 1200 }).progress.g!.done).toBe(true)
+  expect(app.dispatch({ type: 'copy', slot: 2 }).applied).toBe(true)
+  expect(app.dispatch({ type: 'previewImport', json: JSON.stringify(app.backup()) }).applied).toBe(
+    true,
+  )
+})
+
+it('当前剧情、待办和岔路中的子女剧情必须引用实际子女', () => {
+  const app = createApplication()
+  app.dispatch({ type: 'start', hero: { ...hero, begin: 6 } })
+  const before = app.backup()!
+  const slot = before.slots[0]!
+  const g = slot.g
+  for (const pid of [undefined, 2]) {
+    const story = { ...g.story!, node: 194, tag: 'child', pid }
+    for (const damaged of [
+      { ...slot, g: { ...g, story } },
+      { ...slot, g: { ...g, agenda: [{ story, at: 24100 }] } },
+      {
+        ...slot,
+        g: {
+          ...g,
+          agenda: [
+            { node: 195, origin: 194, selected: 0, pid, prev: '旧事', failed: false, at: 24100 },
+          ],
+        },
+      },
+      { ...slot, forks: [{ ...g, story }] },
+    ]) {
+      const json = JSON.stringify({ ...before, slots: [damaged, null, null] })
+      expect(app.dispatch({ type: 'previewImport', json }).applied).toBe(false)
+    }
+  }
+  expect(app.backup()).toEqual(before)
+})

@@ -199,50 +199,19 @@ export default function installStudio(reel: Reel) {
     if (x.startsWith('请教')) return '一起琢磨' + x.slice(2) + '的窍门'
     return x
   }
-  let reelStage = '',
-    folded = false,
-    lensOpen = false
+  let reelStage = ''
+  const stage = reel.projection.stage
   function toggleStory() {
-    folded = !folded
-    showStage()
+    stage.folded = !stage.folded
   }
   function toggleLens() {
-    lensOpen = !lensOpen
-    showStage()
+    stage.lensOpen = !stage.lensOpen
   }
-  function showStage() {
-    const game = reel.ui.$('.game')
-    if (!game) return
-    game.classList.toggle('storyFolded', folded)
-    game.classList.toggle('toolsOpen', lensOpen)
-    reel.ui.$('.adjustLens')?.setAttribute('aria-expanded', String(lensOpen))
-    const cue = reel.ui.$('.cue span')
-    if (cue) cue.textContent = folded ? '查看故事' : '选择剧情'
-    const book = reel.ui.$('aside')
-    if (book) {
-      book.inert = folded
-      book.setAttribute('aria-hidden', String(folded))
-    }
-    const active = reel.ui.$('.unfold')
-    if (active) active.inert = !folded
-    reel.ui
-      .$$('.marker.rightPin')
-      .forEach((m) => (m.querySelector('button')!.tabIndex = folded ? 0 : -1))
+  function explore(e: PointerEvent) {
+    stage.folded = true
+    if (reel.render.stage.zoom <= 1 && e.target instanceof Element && !e.target.closest('button'))
+      stage.lensOpen = false
   }
-  function stageClick(e: PointerEvent) {
-    if (!(e.target instanceof Element)) return
-    if (reel.ui.page || reel.ui.screenMode !== 'game') return
-    if (e.target.closest('#land') && !e.target.closest('button')) {
-      folded = true
-      if (reel.render.stage.zoom <= 1) lensOpen = false
-      showStage()
-    }
-    if (e.target.closest('.marker button')) {
-      folded = true
-      showStage()
-    }
-  }
-  document.addEventListener('pointerdown', stageClick)
   document.addEventListener(
     'click',
     (e) => {
@@ -346,18 +315,6 @@ export default function installStudio(reel: Reel) {
     })
   }
   const measureLife = () => [reel.g.energy, reel.g.hp, reel.g.joy, reel.g.cash].map(reel.R)
-  function markOpening() {
-    const book = reel.ui.$('.story')
-    if (!book) return
-    if (book.scrollHeight > book.clientHeight + 4) book.classList.add('packed')
-    const update = () =>
-      book.parentElement!.classList.toggle(
-        'readMore',
-        book.scrollHeight > book.scrollTop + book.clientHeight + 4,
-      )
-    book.onscroll = update
-    update()
-  }
   const vocationalArt = reel.requirements.map((j) => j.icon)
   return {
     still,
@@ -372,19 +329,18 @@ export default function installStudio(reel: Reel) {
     memoryLine,
     toggleStory,
     toggleLens,
-    showStage,
+    explore,
     notebook,
     invite,
     recentChanges,
     measureLife,
-    markOpening,
     vocationalArt,
     prefs,
     get folded() {
-      return folded
+      return stage.folded
     },
     set folded(value: boolean) {
-      folded = value
+      stage.folded = value
     },
     get reelStage() {
       return reelStage

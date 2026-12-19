@@ -17,10 +17,10 @@ export default function capital(ctx: Context) {
   function costIndex() {
     return 1.014 ** ctx.data.clamp(ctx.life.year() - 2026, 0, 80)
   }
-  function laborRate(entering = false) {
+  function laborRate(job: number, entering: boolean) {
     return (
       ((ctx.g.condition?.leave ?? 0) > 0 ? 0.52 : 1) *
-      (ctx.g.scars.includes('行动受限') && [4, 7, 11].includes(ctx.g.job) ? 0.67 : 1) *
+      (ctx.g.scars.includes('行动受限') && [4, 7, 11].includes(job) ? 0.67 : 1) *
       (!entering && ctx.g.track >= 0 ? 1 + Math.min(0.36, (ctx.g.trackXP || 0) * 0.025) : 1)
     )
   }
@@ -246,10 +246,8 @@ export default function capital(ctx: Context) {
     return true
   }
   const tiers = ['小店', '门店', '连锁', '公司', '区域集团', '引资扩张', '上市公司']
-  function openBranch(kind: number, mode: number) {
-    const [t, c, , , , age] = ctx.data.stores[kind],
-      price = c * (mode === 0 ? 2 : mode === 1 ? 18 : 5)
-    if (ctx.g.a < age || ctx.g.cash < price) return false
+  function openBranch(kind: number, mode: number, price: number) {
+    const [t] = ctx.data.stores[kind]
     ctx.g.cash -= price
     const name = t + ' · ' + (mode === 0 ? '分店' : mode === 1 ? '实业' : '合资') + ++ctx.g.serial
     ctx.g.holdings.push({
@@ -263,17 +261,8 @@ export default function capital(ctx: Context) {
     })
     ctx.engine.mark('企业股东')
     ctx.engine.log('新的招牌', name + '，投入 ' + ctx.data.yuan(price), 'office', true)
-    return true
   }
-  function growFirm(b: M.Firm) {
-    const cost = ctx.data.R(b.value * 0.58)
-    if (
-      b.stage >= 6 ||
-      (b.stage !== 4 && cost > ctx.g.cash) ||
-      b.crisis ||
-      b.lastYear === ctx.life.year()
-    )
-      return
+  function growFirm(b: M.Firm, cost: number) {
     b.lastYear = ctx.life.year()
     if (b.stage === 4) {
       b.partnerShare = (b.partnerShare || 1) * 0.7

@@ -1,39 +1,18 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { launchOffline, html, exportProgress } from './offline.mts'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
 import { createApplication } from '../src/core/application.ts'
-import type { Progress } from '../src/core/model.ts'
 
-const html = 'outputs/人生重映1990-v4.0.html'
 const dir = 'qa/months'
 await mkdir(dir, { recursive: true })
-const browser = await chromium.launch({
-  executablePath:
-    process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--enable-unsafe-swiftshader'],
-})
-const p = await browser.newPage({ offline: true, viewport: { width: 1280, height: 720 } })
-const errors: string[] = []
-p.on('pageerror', (e) => errors.push(e.message))
-p.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text())
-})
-p.setDefaultTimeout(6000)
+const { browser, errors, newPage } = await launchOffline()
+const p = await newPage()
 const button = (name: string | RegExp) => p.getByRole('button', { name })
 const key = (name: string) => p.keyboard.press(name)
-async function exportGame(name: string): Promise<Progress> {
-  await key('s')
-  const [file] = await Promise.all([p.waitForEvent('download'), button('导出全部').click()])
-  const path = dir + '/' + name + '.json'
-  await file.saveAs(path)
-  await key('Escape')
-  const { slot, slots, meta } = JSON.parse(await readFile(path, 'utf-8'))
-  return { slot, meta, g: slots[slot - 1].g, forks: slots[slot - 1].forks }
-}
+const exportGame = (name: string) => exportProgress(p, dir, name)
 
 try {
-  await p.goto(pathToFileURL(html).href)
+  await p.goto(html)
   await button('开始人生').click()
   await p.getByLabel('姓名').fill('陆桥')
   await p.getByLabel('开局').selectOption('6')
@@ -134,6 +113,22 @@ try {
   const fast = await exportGame('auto')
   const manual = createApplication({ initial: starred }).dispatch({ type: 'advance', months: 1200 })
   assert.deepEqual(fast, JSON.parse(JSON.stringify(manual.progress)))
+  await key('a')
+  if (fast.g!.story) await p.locator('.story.pending button.option:enabled').first().click()
+  await button('我的').first().click()
+  await button('人生安排').click()
+  await button(/^2 秒$/).click()
+  await key('Escape')
+  await key('a')
+  await key('n')
+  const review = p.getByRole('dialog', { name: '成长回顾' })
+  await review.getByText(/秒后继续/).waitFor()
+  assert.match(await review.getByRole('timer').innerText(), /秒后继续/)
+  await key('a')
+  await review.getByText('已切回手动').waitFor()
+  await p.waitForTimeout(2200)
+  assert.ok(await review.isVisible())
+  await key('Escape')
   assert.deepEqual(errors, [])
   console.log('生活计划、字号、焦点、重载、成长回顾与应用进度一致')
 } catch (error) {

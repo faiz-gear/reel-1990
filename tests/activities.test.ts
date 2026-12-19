@@ -205,3 +205,38 @@ it('七项小游戏只在当前场景结算一局，输赢都不打断剧情，�
     expect(lost.progress.g!.energy).toBe(60)
   }
 })
+
+it('另存后重读原档，旧书桌操作始终失效，不受中途查看场景影响', () => {
+  for (const inspect of [false, true]) {
+    const app = opened()
+    const ref = app.scene()!.ref
+    expect(app.dispatch({ type: 'copy', slot: 2 }).applied).toBe(true)
+    if (inspect) app.scene()
+    expect(app.dispatch({ type: 'load', slot: 1 }).applied).toBe(true)
+    const old = app.dispatch({ type: 'practice', activity: 'study', ref, index: 0, times: 1 })
+    expect(old).toMatchObject({
+      applied: false,
+      reason: expect.stringContaining('失效'),
+      progress: { g: { energy: 100 } },
+    })
+  }
+})
+
+it('书桌预计的技能和能力增量与无波动结算一致，不提前消耗精力和抽取', () => {
+  const app = at(10, { iq: 99, skills: Array(14).fill(249) })
+  const initial = app.progress()
+  const menu = app.practiceMenu('study')!
+  const preview = app.view.activityPreview(menu.choices[1][1], 3)
+  expect(preview).toContain('计算机 +1')
+  expect(preview).toContain('智力 +1')
+  expect(app.progress()).toEqual(initial)
+  const result = app.dispatch({
+    type: 'practice',
+    ref: app.scene()!.ref,
+    activity: 'study',
+    index: 1,
+    times: 3,
+  })
+  expect(result.progress.g!.iq).toBe(100)
+  expect(result.progress.g!.skills[3]).toBe(250)
+})

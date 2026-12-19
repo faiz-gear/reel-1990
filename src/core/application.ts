@@ -1,3 +1,4 @@
+import { schemasFor } from './backup.ts'
 import { view } from './view.ts'
 import { summary } from './summary.ts'
 import { familyView, familyAction, type FamilyOperation } from './household.ts'
@@ -48,8 +49,9 @@ export function createApplication(options: Options = {}) {
     random: options.random ?? Math.random,
   })
 
-  const saves = createSaves(engine, options)
   const exploration = createExploration(engine)
+  const { casting, parseBackup } = schemasFor(engine)
+  const saves = createSaves(engine, options, exploration.invalidate, parseBackup)
 
   let cached: Snapshot<Progress> | undefined
   let lastLife = engine.g
@@ -77,18 +79,12 @@ export function createApplication(options: Options = {}) {
       const { hero, slot = 1 } = operation
       if (!/^[\u3400-\u9fffA-Za-z0-9·]{1,8}$/.test(hero.name))
         return '先为主角取一个中文、字母或数字名字'
+      const parsed = casting.safeParse(hero)
+      if (!parsed.success) return '请检查主角与开局条件'
       const protectedReason = saves.replace(slot, operation.overwrite)
       if (protectedReason) return protectedReason
-      if (
-        !hero.seed ||
-        !engine.times.includes(hero.begin) ||
-        !engine.origins[hero.o] ||
-        !engine.gifts[hero.gift] ||
-        !engine.challenges[hero.quest]
-      )
-        return '请检查主角与开局条件'
       engine.slot = slot
-      const selected = structuredClone(hero)
+      const selected = parsed.data
       const past = engine.meta.runs[0]
       if (past && !selected.from) {
         selected.echo = {

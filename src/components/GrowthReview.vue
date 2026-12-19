@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useProjection } from './mount'
 import { ART } from '../art.ts'
 import type { Review, Snapshot, Change } from '../core/model'
 import type { createApplication } from '../core/application'
 import ChangeGrid from './ChangeGrid.vue'
 import Icon from './Icon.vue'
 import Portrait from './Portrait.vue'
+const ui = useProjection()
 const { t } = defineProps<{
   t: Snapshot<Review>
   name: string
@@ -79,7 +81,7 @@ const sections = [
   </div>
   <div class="reviewFoot">
     <div class="fill">
-      <small class="readTime">下一幕</small><b>{{ t.stop }}</b>
+      <small class="readTime" role="timer">{{ ui.readTime }}</small><b>{{ t.stop }}</b>
     </div>
     <button class="primary reviewContinue" @click="$emit('next')">
       {{ next }} <kbd>空格</kbd><Icon name="arrow-right" :size="17" />

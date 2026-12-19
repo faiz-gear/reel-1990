@@ -1,3 +1,4 @@
+import { branchTerms, holdingTerms } from './business.ts'
 import { reward } from './reward.ts'
 import { quote, type Order } from './trade.ts'
 import { freeze } from './saves.ts'
@@ -43,6 +44,10 @@ export function accountView(engine: Simulation) {
     reserve: engine.reserveCash(),
     total: engine.total(),
     shop: engine.trading(),
+    branches: engine.stores.map((_, index) =>
+      [0, 1, 2].map((mode) => branchTerms(engine, index, mode)),
+    ),
+    holdings: engine.g.holdings.map((b) => holdingTerms(engine, b)),
     equity: engine.enterpriseValue(),
     income: engine.holdingsIncome(),
   })

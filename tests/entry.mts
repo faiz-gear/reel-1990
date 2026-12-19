@@ -1,42 +1,21 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
+import { launchOffline, html, exportProgress } from './offline.mts'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
 import { createApplication } from '../src/core/application.ts'
-import type { Progress } from '../src/core/model.ts'
 
-const html = 'outputs/人生重映1990-v4.0.html'
 const dir = 'qa/entry'
 await mkdir(dir, { recursive: true })
-const browser = await chromium.launch({
-  executablePath:
-    process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--enable-unsafe-swiftshader'],
-})
-const p = await browser.newPage({ offline: true, viewport: { width: 1280, height: 720 } })
-const errors: string[] = []
-p.on('pageerror', (e) => errors.push(e.message))
-p.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text())
-})
-p.setDefaultTimeout(6000)
+const { browser, errors, newPage } = await launchOffline()
+const p = await newPage()
 const button = (name: string | RegExp) => p.getByRole('button', { name })
 const key = (name: string) => p.keyboard.press(name)
-async function exportGame(name: string): Promise<Progress> {
-  await key('s')
-  const [file] = await Promise.all([p.waitForEvent('download'), button('导出全部').click()])
-  const path = dir + '/' + name + '.json'
-  await file.saveAs(path)
-  await key('Escape')
-  const { slot, slots, meta } = JSON.parse(await readFile(path, 'utf-8'))
-  return { slot, meta, g: slots[slot - 1].g, forks: slots[slot - 1].forks }
-}
+const exportGame = (name: string) => exportProgress(p, dir, name)
 
 try {
-  const code = await readFile(html, 'utf8')
+  const code = await readFile(new URL(html), 'utf8')
   assert.doesNotMatch(code, /window\.lab|import\.meta\.hot|<script[^>]+\bsrc=/)
   assert.match(code, /pixi\.js 8\./)
-  await p.goto(pathToFileURL(html).href)
+  await p.goto(html)
   for (let i = 0; i < 3; i++) {
     await button('放映设置').click()
     const dialog = p.getByRole('dialog', { name: '放映设置' })
@@ -64,6 +43,15 @@ try {
   await button('放映这一生').click()
   const first = p.locator('.story.pending button.option').first()
   await first.waitFor()
+  await button('收起故事').click()
+  const folded = button(/待选择/)
+  await folded.waitFor()
+  assert.equal(await folded.getAttribute('aria-expanded'), 'false')
+  assert.equal(await button('收起故事').count(), 0)
+  await folded.click()
+  await button(/选择剧情/).click()
+  await p.locator('.story.pending button.option:focus').waitFor()
+  assert.equal(await button(/选择剧情/).getAttribute('aria-expanded'), 'true')
   // Composition key events cannot be produced through keyboard.press.
   await p.locator('body').dispatchEvent('keydown', { key: '1', code: 'Digit1', isComposing: true })
   await first.waitFor()

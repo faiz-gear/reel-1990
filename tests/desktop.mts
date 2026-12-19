@@ -1,6 +1,5 @@
-import { chromium } from 'playwright-core'
-import { pathToFileURL } from 'node:url'
-import { mkdir, mkdtemp, writeFile, readFile } from 'node:fs/promises'
+import { launchOffline, html, downloadBackup } from './offline.mts'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { createApplication } from '../src/core/application.ts'
 
@@ -17,21 +16,10 @@ const sizes = [
 await mkdir('qa/desktop', { recursive: true })
 const dir = await mkdtemp('qa/desktop/run-')
 console.log(dir)
-const html = pathToFileURL('outputs/人生重映1990-v4.0.html').href
-const browser = await chromium.launch({
-  executablePath:
-    process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--enable-unsafe-swiftshader'],
-})
-const p = await browser.newPage({ offline: true, viewport: { width: 1280, height: 720 } })
-p.setDefaultTimeout(6000)
-const errors: string[] = [],
-  checks: string[] = [],
+const { browser, errors, newPage } = await launchOffline()
+const p = await newPage()
+const checks: string[] = [],
   overflow: string[] = []
-p.on('pageerror', (e) => errors.push(e.message))
-p.on('console', (m) => {
-  if (m.type() === 'error') errors.push(m.text())
-})
 const button = (name: string) => p.getByRole('button', { name, exact: true })
 const click = (name: string) => button(name).first().click()
 const key = (name: string) => p.keyboard.press(name)
@@ -199,12 +187,7 @@ try {
     console.log(large ? '大字' : '标准', checks.length, overflow.length)
   }
   await key('s')
-  const [backup] = await Promise.all([p.waitForEvent('download'), click('导出全部')])
-  await backup.saveAs(dir + '/after.json')
-  assert.deepEqual(
-    JSON.parse(await readFile(dir + '/after.json', 'utf8')),
-    JSON.parse(JSON.stringify(fixture)),
-  )
+  assert.deepEqual(await downloadBackup(p, dir, 'after'), JSON.parse(JSON.stringify(fixture)))
   assert.deepEqual(errors, [])
   assert.deepEqual(overflow, [])
   assert.equal(checks.length, 336)

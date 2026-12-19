@@ -1,25 +1,17 @@
 import { releaseThenPress, remember, change, pairs, wire, steam, transfer } from './solve.mts'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
-import { chromium, type Page } from 'playwright-core'
-import type { Life } from '../src/core/model.ts'
-
-const html = pathToFileURL('outputs/人生重映1990-v4.0.html').href
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { launchOffline, html, exportProgress } from './offline.mts'
+import type { Page } from 'playwright-core'
 
 await mkdir('qa/activities', { recursive: true })
 const root = await mkdtemp('qa/activities/run-')
 console.log('Activities evidence', root)
 for (const backend of ['WebGL', 'Canvas 2D']) {
-  const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    args: [backend === 'WebGL' ? '--enable-unsafe-swiftshader' : '--disable-webgl'],
-  })
+  const { browser, errors, newPage } = await launchOffline(backend)
   const dir = root + '/' + backend.replace(' 2D', '')
   await mkdir(dir, { recursive: true })
   let page!: Page
-  const errors: string[] = []
   const checks: string[] = []
   const key = (name: string) => page.keyboard.press(name)
   const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -38,16 +30,7 @@ for (const backend of ['WebGL', 'Canvas 2D']) {
     await page.getByRole('dialog').waitFor()
   }
   async function start(age: number) {
-    page = await browser.newPage({
-      offline: true,
-      acceptDownloads: true,
-      viewport: { width: 1440, height: 900 },
-    })
-    page.setDefaultTimeout(6000)
-    page.on('pageerror', (e) => errors.push(e.message))
-    page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text())
-    })
+    page = await newPage({ viewport: { width: 1440, height: 900 } })
     await page.goto(html)
     await page.getByRole('heading', { name: '人生重映', exact: true }).waitFor()
     const renderer = await page
@@ -69,15 +52,7 @@ for (const backend of ['WebGL', 'Canvas 2D']) {
     await page.locator('.hud .who').filter({ hasText: '小岚' }).waitFor()
     checks.push('开局 ' + age + ' 岁')
   }
-  async function download(name: string): Promise<Life> {
-    await key('s')
-    const [file] = await Promise.all([page.waitForEvent('download'), button('导出全部').click()])
-    const path = dir + '/' + name + '.json'
-    await file.saveAs(path)
-    await key('Escape')
-    const backup = JSON.parse(await readFile(path, 'utf8'))
-    return backup.slots[backup.slot - 1].g
-  }
+  const download = async (name: string) => (await exportProgress(page, dir, name)).g!
   try {
     await start(6)
     const initial = await download('before-stage')

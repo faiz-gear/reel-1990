@@ -63,9 +63,15 @@ export async function wire(page: Page) {
         .map((s) => '上右下左'.indexOf(s)),
     ),
   )
-  const exit = await page
-    .locator('.output')
-    .evaluate((el) => (parseFloat(el.style.top) > 50 ? 8 : 2))
+  const exit = await page.locator('.wireGrid').evaluate((grid) => {
+    const lamp = grid.querySelector('.output')!.getBoundingClientRect()
+    const y = lamp.top + lamp.height / 2
+    return Array.from(grid.querySelectorAll('button')).findLastIndex((tile) => {
+      const { top, bottom } = tile.getBoundingClientRect()
+      return y >= top && y <= bottom
+    })
+  })
+  assert.ok(exit === 2 || exit === 8, '灯泡应与右侧出口格对齐')
   function search(i: number, input: number, visited: number[] = []): number[] | null {
     if (i < 0 || i > 8 || visited.includes(i)) return null
     for (let steps = 0; steps < 4; steps++) {

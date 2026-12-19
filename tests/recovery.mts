@@ -1,27 +1,15 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { launchOffline, html, downloadBackup } from './offline.mts'
 import assert from 'node:assert/strict'
-import { chromium, type Page, type BrowserContext } from 'playwright-core'
+import type { Page, BrowserContext } from 'playwright-core'
 import { createApplication } from '../src/core/application.ts'
-import type { Backup } from '../src/core/saves.ts'
 
-const html = pathToFileURL('outputs/人生重映1990-v4.0.html').href
 const dir = 'qa/recovery/'
 await mkdir(dir, { recursive: true })
-const browser = await chromium.launch({
-  executablePath:
-    process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--enable-unsafe-swiftshader'],
-})
-const errors: string[] = []
+const { browser, errors, newContext, newPage } = await launchOffline()
 const steps: string[] = []
 async function open(context: BrowserContext) {
-  const page = await context.newPage()
-  page.setDefaultTimeout(6000)
-  page.on('pageerror', (e) => errors.push(e.message))
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text())
-  })
+  const page = await newPage({ context })
   await page.goto(html)
   await page.getByRole('heading', { name: '人生重映', exact: true }).waitFor()
   return page
@@ -33,12 +21,7 @@ async function select(p: Page, path: string) {
   const [picker] = await Promise.all([p.waitForEvent('filechooser'), button(p, /导入备份/).click()])
   await picker.setFiles(dir + path + '.json')
 }
-async function download(p: Page, path: string, label = '导出全部'): Promise<Backup> {
-  const [file] = await Promise.all([p.waitForEvent('download'), button(p, label).click()])
-  const name = dir + path + '.json'
-  await file.saveAs(name)
-  return JSON.parse(await readFile(name, 'utf8'))
-}
+const download = (p: Page, name: string, label?: string) => downloadBackup(p, dir, name, label)
 // Fault at the browser boundary, after a real put succeeded but before commit.
 async function abortNextWrite(p: Page) {
   await p.evaluate(() => {
@@ -51,7 +34,7 @@ async function abortNextWrite(p: Page) {
     }
   })
 }
-const ctx = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } })
+const ctx = await newContext()
 let p: Page | undefined
 try {
   const app = createApplication({ now: () => 123 })
@@ -155,7 +138,7 @@ try {
   assert.equal(library.meta.forks.length, 1)
   assert.equal(library.meta.xp, 9)
   await p.close()
-  const second = await browser.newContext({ offline: true, viewport: { width: 1280, height: 720 } })
+  const second = await newContext()
   p = await open(second)
   await button(p, '我的存档').click()
   await select(p, 'library')
@@ -203,7 +186,7 @@ try {
   steps.push(
     '另一份浏览器资料恢复两个结局与岔路，取消覆盖后另存至第三档，故障重试保留原结局和 9 点阅历',
   )
-  const failure = await second.newPage()
+  const failure = await newPage({ context: second })
   await failure.addInitScript(() => {
     const read = IDBObjectStore.prototype.getAll
     IDBObjectStore.prototype.getAll = function (...args) {

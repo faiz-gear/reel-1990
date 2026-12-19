@@ -1,27 +1,14 @@
 import { handover } from './household.mts'
 import { createApplication } from '../src/core/application.ts'
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
-import { pathToFileURL } from 'node:url'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { launchOffline, html, exportBackup } from './offline.mts'
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
-import type { Backup } from '../src/core/saves.ts'
-const html = pathToFileURL('outputs/人生重映1990-v4.0.html').href
 await mkdir('qa/enterprise', { recursive: true })
 const dir = await mkdtemp('qa/enterprise/run-')
 console.log(dir)
-const browser = await chromium.launch({
-  executablePath:
-    process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--enable-unsafe-swiftshader'],
-})
-const p = await browser.newPage({ offline: true, viewport: { width: 1280, height: 720 } })
-p.setDefaultTimeout(4000)
-const errors: string[] = []
+const { browser, errors, newPage } = await launchOffline()
+const p = await newPage({ timeout: 4000 })
 const evidence: string[] = []
-p.on('pageerror', (e) => errors.push(e.message))
-p.on('console', (e) => {
-  if (e.type() === 'error') errors.push(e.text())
-})
 const button = (name: string | RegExp) =>
   p.getByRole('button', { name, exact: typeof name === 'string' })
 const click = (name: string | RegExp) => button(name).first().click()
@@ -30,14 +17,7 @@ const shot = async (name: string) => {
   await p.screenshot({ path: dir + '/' + name + '.png', animations: 'disabled' })
   evidence.push(name)
 }
-async function backup(name: string): Promise<Backup> {
-  await p.keyboard.press('s')
-  const [download] = await Promise.all([p.waitForEvent('download'), click('导出全部')])
-  const path = dir + '/' + name + '.json'
-  await download.saveAs(path)
-  await close()
-  return JSON.parse(await readFile(path, 'utf8'))
-}
+const backup = (name: string) => exportBackup(p, dir, name)
 async function importGame(data: unknown, name: string) {
   await p.getByText('已保存', { exact: true }).waitFor()
   await p.reload()

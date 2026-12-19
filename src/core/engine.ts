@@ -545,7 +545,7 @@ export default function engine(ctx: Context) {
   function salary(i: number, level: number, entering = false) {
     return ctx.data.R(
       ctx.capital.costIndex() *
-        ctx.capital.laborRate(entering) *
+        ctx.capital.laborRate(i, entering) *
         (2050 + Math.min(18, ctx.g.a - 18) * 160) *
         ctx.data.jobs[i][4] *
         [1, 1.48, 2.24, 3.33][level] *

@@ -1,3 +1,4 @@
+import { expiredJobStory } from './career.ts'
 import type * as M from './model'
 import type { Context } from './session'
 export default function life(ctx: Context) {
@@ -194,9 +195,7 @@ export default function life(ctx: Context) {
       if (
         (s.pid != null && ctx.g.people[s.pid].gone) ||
         (s.tag === 'love' && s.pid != null && ctx.g.spouse !== s.pid && ctx.g.lover !== s.pid) ||
-        (s.tag === 'career' &&
-          (s.jobAtIssue ?? -1) >= 0 &&
-          (ctx.g.job !== s.jobAtIssue || ctx.g.retired)) ||
+        expiredJobStory(ctx.g, s) ||
         (s.tag === 'hustle' && !ctx.g.biz)
       ) {
         ctx.engine.log('情况有变', '「' + s.t + '」暂缓期间情况改变，原来的决定已经不适用。')

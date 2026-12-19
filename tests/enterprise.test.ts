@@ -625,3 +625,10 @@ it('年内扩张失利的支出不能因重试返还，整顿后仍须等到下�
   })
   expect(app.dispatch(order).applied).toBe(false)
 })
+
+it('单身收养的子女也计入精简进度', () => {
+  const app = createApplication({ initial: { g: life({ a: 35 }) } })
+  const result = app.dispatch({ type: 'welcome', kind: '收养' }, 'summary')
+  expect(result.progress).toMatchObject({ spouse: -1, children: 1 })
+  expect(app.family()!.children).toHaveLength(1)
+})

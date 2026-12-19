@@ -1,6 +1,6 @@
 import type { Catalog } from './catalog'
 import { freeze } from './saves.ts'
-import type { Simulation } from './model'
+import type { Life, Simulation, Story } from './model'
 import { reward } from './reward.ts'
 
 export type CareerOperation =
@@ -63,6 +63,30 @@ export function careerView(engine: Simulation) {
     }),
   })
 }
+export function expiredJobStory(g: Life, story: Story) {
+  return (
+    story.tag === 'career' &&
+    (story.jobAtIssue ?? -1) >= 0 &&
+    (g.job !== story.jobAtIssue || g.retired)
+  )
+}
+
+function leavePost(engine: Simulation) {
+  const g = engine.g!
+  const cancel = (story: Story) => {
+    if (!expiredJobStory(g, story)) return false
+    const message = '岗位已变动，「' + story.t + '」不再适用。'
+    engine.log('情况有变', message)
+    g.flash.push(message)
+    return true
+  }
+  g.agenda = g.agenda.filter((q) => !(q.story && q.returning && cancel(q.story)))
+  if (g.story && cancel(g.story)) {
+    g.story = null
+    engine.drawDue()
+  }
+}
+
 export function careerAction(engine: Simulation, op: CareerOperation) {
   const g = engine.g
   if (!g || g.done) return '没有进行中的人生'
@@ -71,6 +95,7 @@ export function careerAction(engine: Simulation, op: CareerOperation) {
     if (g.a < 60 && (g.a < 45 || engine.total() < 1500000))
       return '提前退休需满 45 岁，净资产达到 150 万元'
     engine.retire()
+    leavePost(engine)
     if (g.a < 60) g.flags.earlyRetire = true
     return null
   }
@@ -101,6 +126,7 @@ export function careerAction(engine: Simulation, op: CareerOperation) {
   if (op.type === 'job' && op.index === -1) {
     if (g.job < 0 || g.retired) return '尚未在职'
     engine.changeJob(-1)
+    leavePost(engine)
     return null
   }
   if (!Number.isInteger(op.index) || op.index < 0 || op.index >= g.skills.length)
@@ -122,6 +148,7 @@ export function careerAction(engine: Simulation, op: CareerOperation) {
     )
   }
   if (!engine.changeJob(op.index)) return '待通过' + rule.test
+  leavePost(engine)
   engine.log('签下新合同', '从' + engine.title() + '开始。', 'office', true)
   g.view = 'office'
   return null

@@ -17,10 +17,10 @@ export default function capital(ctx: Context) {
   function costIndex() {
     return 1.014 ** ctx.data.clamp(ctx.life.year() - 2026, 0, 80)
   }
-  function laborRate(entering = false) {
+  function laborRate(job: number, entering: boolean) {
     return (
       ((ctx.g.condition?.leave ?? 0) > 0 ? 0.52 : 1) *
-      (ctx.g.scars.includes('行动受限') && [4, 7, 11].includes(ctx.g.job) ? 0.67 : 1) *
+      (ctx.g.scars.includes('行动受限') && [4, 7, 11].includes(job) ? 0.67 : 1) *
       (!entering && ctx.g.track >= 0 ? 1 + Math.min(0.36, (ctx.g.trackXP || 0) * 0.025) : 1)
     )
   }

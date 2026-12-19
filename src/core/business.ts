@@ -15,8 +15,8 @@ export type BusinessOperation =
 
 export interface Enterprise {
   acquire(index: number): boolean
-  openBranch(index: number, mode: number): boolean
-  growFirm(b: Firm): void
+  openBranch(index: number, mode: number, price: number): void
+  growFirm(b: Firm, cost: number): void
   lifestyles: [string, number, number, string, string][]
   holdingsIncome(): number
   enterpriseValue(): number
@@ -31,12 +31,32 @@ export function partners(engine: Simulation) {
     .filter((p) => p.id >= 2 && !p.kid && engine.close(p) >= 45)
     .slice(0, 8)
 }
-export function holdingTerms(b: Holding) {
+export function branchTerms(engine: Simulation, index: number, mode: number) {
+  const [name, base, , , , age] = engine.stores[index]
+  const price = base * [2, 18, 5][mode]
+  const g = engine.g!
+  const reason = g.a < age ? age + ' 岁开放' : g.cash < price ? '资金不足' : null
+  return { name, price, reason }
+}
+export function holdingTerms(engine: Simulation, b: Holding) {
   const value = Math.round(b.value * (b.partnerShare || 1))
+  const fee =
+    !b.type && !b.crisis && b.stage === 4 ? 0 : Math.round(b.value * (b.crisis ? 0.08 : 0.58))
+  const funds = engine.g!.cash < fee ? '资金不足' : null
+  const expand =
+    b.type || b.stage >= 6
+      ? '已无法扩张'
+      : b.crisis
+        ? '请先整顿'
+        : b.lastYear === engine.year()
+          ? '今年已扩张'
+          : funds
   return {
     value,
-    fee: Math.round(b.value * (b.crisis ? 0.08 : 0.58)),
+    fee,
     price: Math.round(value * 0.95),
+    expand,
+    repair: b.crisis ? funds : '无需整顿',
   }
 }
 export function manageBusiness(engine: Simulation, op: BusinessOperation) {
@@ -45,7 +65,10 @@ export function manageBusiness(engine: Simulation, op: BusinessOperation) {
   if (op.type === 'branch') {
     if (!Number.isInteger(op.index) || !engine.stores[op.index] || ![0, 1, 2].includes(op.mode))
       return '请选择项目'
-    return engine.openBranch(op.index, op.mode) ? null : '请检查年龄与可用现金'
+    const { price, reason } = branchTerms(engine, op.index, op.mode)
+    if (reason) return reason
+    engine.openBranch(op.index, op.mode, price)
+    return null
   }
   if (op.type === 'lifestyle') {
     if (!Number.isInteger(op.index) || !engine.lifestyles[op.index]) return '找不到此项目'
@@ -54,7 +77,7 @@ export function manageBusiness(engine: Simulation, op: BusinessOperation) {
   if (op.type === 'holding') {
     const h = g.holdings[op.index]
     if (!Number.isInteger(op.index) || !h || op.name !== h.name) return '持仓已变更'
-    const { fee, price } = holdingTerms(h)
+    const { fee, price, expand, repair } = holdingTerms(engine, h)
     if (op.action === 'sell') {
       g.cash += price
       g.holdings.splice(op.index, 1)
@@ -71,18 +94,14 @@ export function manageBusiness(engine: Simulation, op: BusinessOperation) {
     }
     if (h.type) return '请选择企业'
     if (op.action === 'manager') h.auto = !h.auto
-    else if (op.action === 'repair' && h.crisis && g.cash >= fee) {
+    else if (op.action === 'repair') {
+      if (repair) return repair
       g.cash -= fee
       h.crisis = 0
-    } else if (
-      op.action === 'expand' &&
-      !h.crisis &&
-      h.stage < 6 &&
-      h.lastYear !== engine.year() &&
-      (h.stage === 4 || g.cash >= fee)
-    )
-      engine.growFirm(h)
-    else return '请检查扩张阶段、现金与经营危机'
+    } else if (op.action === 'expand') {
+      if (expand) return expand
+      engine.growFirm(h, fee)
+    } else return '请选择经营操作'
     return null
   }
   const b = g.biz

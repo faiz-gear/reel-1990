@@ -71,8 +71,10 @@ export default function engine(ctx: Context) {
       )
   }
   function add(k: M.Stat, v: number) {
-    if (!v) return
-    ctx.g[k] = ['cash', 'debt', 'xp', 'rep'].includes(k)
+    if (v) ctx.g[k] = statAfter(k, v)
+  }
+  function statAfter(k: M.Stat, v: number) {
+    return ['cash', 'debt', 'xp', 'rep'].includes(k)
       ? Math.max(0, ctx.g[k] + ctx.data.R(v))
       : k === 'energy'
         ? ctx.data.clamp(ctx.g[k] + v, 0, cap())
@@ -91,10 +93,40 @@ export default function engine(ctx: Context) {
     if (ctx.g.items.some((j) => items[j].skills?.includes(i))) bonus += 0.55
     return bonus
   }
+  function training(i: number, x: number) {
+    return {
+      skill: Math.min(250, ctx.g.skills[i] + x * skillFactor(i)),
+      attribute: ctx.data.jobs[i][1],
+      gain: x * 0.24,
+    }
+  }
+  function activityPreview(e: M.Snapshot<M.Effect>, count: number) {
+    const gains = []
+    const lesson = e.learn || (e.skill ? [ctx.g.focus, e.skill] : null)
+    const estimate = lesson && training(lesson[0], lesson[1] * count)
+    if (lesson && estimate) {
+      const [i] = lesson
+      const extra = estimate.skill - ctx.g.skills[i]
+      gains.push(
+        ctx.data.industry(i) + (extra > 0 ? ' +' + ctx.growth.growthNumber(extra) : ' 已满'),
+      )
+    }
+    for (const k of ctx.growth.growthKeys) {
+      const delta = (e[k] ?? 0) * count + (k === estimate?.attribute ? estimate.gain : 0)
+      if (!delta) continue
+      const net = statAfter(k, delta) - ctx.g[k]
+      if (net) gains.push(ctx.data.stats[k] + ' ' + ctx.growth.growthValue(k, net, true))
+    }
+    if (e.who != null) gains.push('与' + ctx.g.people[e.who].name + '增进感情')
+    return gains.length
+      ? (count > 1 ? '预计合计 · ' : '预计 · ') + gains.join('，')
+      : '相关属性已到上限'
+  }
   function learn(i: number, x: number) {
     const old = ctx.data.rank(ctx.g.skills[i])
-    ctx.g.skills[i] = Math.min(250, ctx.g.skills[i] + x * skillFactor(i))
-    add(ctx.data.jobs[i][1], x * 0.24)
+    const { skill, attribute, gain } = training(i, x)
+    ctx.g.skills[i] = skill
+    add(attribute, gain)
     if (ctx.data.rank(ctx.g.skills[i]) > old) {
       const l = ctx.data.rank(ctx.g.skills[i])
       mark(ctx.data.industry(i) + ' · ' + ctx.data.jobs[i][6].split('|')[l - 1] + ' Lv.' + l)
@@ -829,7 +861,7 @@ export default function engine(ctx: Context) {
     randomPal,
     log,
     add,
-    skillFactor,
+    activityPreview,
     learn,
     mark,
     remember,

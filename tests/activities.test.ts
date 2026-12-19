@@ -221,3 +221,22 @@ it('另存后重读原档，旧书桌操作始终失效，不受中途查看场�
     })
   }
 })
+
+it('书桌预计的技能和能力增量与无波动结算一致，不提前消耗精力和抽取', () => {
+  const app = at(10, { iq: 99, skills: Array(14).fill(249) })
+  const initial = app.progress()
+  const menu = app.practiceMenu('study')!
+  const preview = app.view.activityPreview(menu.choices[1][1], 3)
+  expect(preview).toContain('计算机 +1')
+  expect(preview).toContain('智力 +1')
+  expect(app.progress()).toEqual(initial)
+  const result = app.dispatch({
+    type: 'practice',
+    ref: app.scene()!.ref,
+    activity: 'study',
+    index: 1,
+    times: 3,
+  })
+  expect(result.progress.g!.iq).toBe(100)
+  expect(result.progress.g!.skills[3]).toBe(250)
+})

@@ -10,7 +10,6 @@ import { gameFor, gameTitle } from './core/minigames.ts'
 import World from './components/World.vue'
 import Speed from './components/Speed.vue'
 import type { Game } from './core/minigames'
-import type { Snapshot, Effect } from './core/model'
 export default function installPlay(reel: Reel) {
   let showLabels = true
   let night = false
@@ -230,31 +229,6 @@ export default function installPlay(reel: Reel) {
       'stack',
     )
   }
-  // Explore actions use flat effects plus optional learning and a social interaction.
-  function activityPreview(e: Snapshot<Effect>, count: number) {
-    const gains = []
-    const values = { ...e }
-    const training = e.learn || (e.skill ? [reel.g.focus, e.skill] : null)
-    if (training) {
-      const [i, points] = training,
-        attribute = reel.jobs[i][1]
-      const extra = Math.min(250 - reel.g.skills[i], points * count * reel.skillFactor(i))
-      values[attribute] = (values[attribute] || 0) + points * 0.24
-      gains.push(reel.industry(i) + (extra > 0 ? ' +' + reel.growthNumber(extra) : ' 已满'))
-    }
-    for (const k of reel.growthKeys) {
-      if (!values[k]) continue
-      const delta = values[k]! * count
-      const net = ['cash', 'xp'].includes(k)
-        ? delta
-        : reel.clamp(reel.g[k] + delta, 0, k === 'score' ? 150 : 100) - reel.g[k]
-      if (net) gains.push(reel.stats[k] + ' ' + reel.growthValue(k, net, true))
-    }
-    if (e.who != null) gains.push('与' + reel.g.people[e.who].name + '增进感情')
-    return gains.length
-      ? (count > 1 ? '预计合计 · ' : '预计 · ') + gains.join('，')
-      : '相关属性已到上限'
-  }
   function interact(f: string) {
     if (['clinic', 'invest', 'asset', 'family', 'city', 'group'].includes(f))
       return reel.panels.panel(f)
@@ -415,7 +389,6 @@ export default function installPlay(reel: Reel) {
     weather,
     paint,
     systemMenu,
-    activityPreview,
     interact,
   }
 }

@@ -59,8 +59,7 @@ export default function installDistrict(reel: Reel) {
           cost: Math.max(0, -(effect.cash || 0)),
           fee,
         })),
-        preview: (index: number, times: number) =>
-          reel.play.activityPreview(choices[index][1], times),
+        preview: (index: number, times: number) => reel.activityPreview(choices[index][1], times),
         onCommit(index: number, times: number) {
           const prior = reel.studio.measureLife()
           const result = reel.application.dispatch({

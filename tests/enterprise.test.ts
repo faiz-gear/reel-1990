@@ -684,3 +684,18 @@ it('35 岁从配置扩充行业、便携收音机与店铺，购买入职后整�
   expect(cold.backup()).toEqual(JSON.parse(json))
   expect(createApplication().dispatch({ type: 'previewImport', json }).applied).toBe(false)
 })
+
+it('投资与扩张预览按当前现金、年份和阶段给出实际报价与拒绝原因', () => {
+  const app = createApplication({ initial: { g: life({ cash: 4000 }) } })
+  const deals = app.accounts()!.branches[0]
+  expect(deals.map((q) => q.price)).toEqual([4000, 36000, 10000])
+  const bid = { type: 'branch', index: 0, mode: 1 } as const
+  expect(deals[1].reason).toBe('资金不足')
+  expect(app.dispatch(bid).reason).toBe(deals[1].reason)
+  expect(app.dispatch({ ...bid, mode: 0 }).progress.g!.cash).toBe(0)
+  const offer = app.accounts()!.holdings[0]
+  expect(offer).toMatchObject({ fee: 2320, expand: '资金不足' })
+  expect(
+    app.dispatch({ type: 'holding', index: 0, name: '早点摊 · 分店1', action: 'expand' }).reason,
+  ).toBe(offer.expand)
+})

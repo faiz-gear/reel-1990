@@ -205,3 +205,19 @@ it('七项小游戏只在当前场景结算一局，输赢都不打断剧情，�
     expect(lost.progress.g!.energy).toBe(60)
   }
 })
+
+it('另存后重读原档，旧书桌操作始终失效，不受中途查看场景影响', () => {
+  for (const inspect of [false, true]) {
+    const app = opened()
+    const ref = app.scene()!.ref
+    expect(app.dispatch({ type: 'copy', slot: 2 }).applied).toBe(true)
+    if (inspect) app.scene()
+    expect(app.dispatch({ type: 'load', slot: 1 }).applied).toBe(true)
+    const old = app.dispatch({ type: 'practice', activity: 'study', ref, index: 0, times: 1 })
+    expect(old).toMatchObject({
+      applied: false,
+      reason: expect.stringContaining('失效'),
+      progress: { g: { energy: 100 } },
+    })
+  }
+})

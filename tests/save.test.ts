@@ -302,3 +302,20 @@ it('剧情后续必须指向其前置剧情配置的节点', () => {
   expect(attempt(152).applied).toBe(true)
   expect(attempt(155).applied).toBe(false)
 })
+
+it('同一进行中的一生不能占两档，片尾另存允许保留同一卷', () => {
+  const app = createApplication()
+  const opened = app.dispatch({ type: 'start', hero })
+  app.dispatch({ type: 'choose', ref: opened.progress.g!.story!.ref, index: 0 })
+  const before = app.backup()!
+  const duplicate = { ...before, slots: [before.slots[0], before.slots[0], null] }
+  expect(app.dispatch({ type: 'previewImport', json: JSON.stringify(duplicate) }).applied).toBe(
+    false,
+  )
+  expect(app.backup()).toEqual(before)
+  expect(app.dispatch({ type: 'advance', months: 1200 }).progress.g!.done).toBe(true)
+  expect(app.dispatch({ type: 'copy', slot: 2 }).applied).toBe(true)
+  expect(app.dispatch({ type: 'previewImport', json: JSON.stringify(app.backup()) }).applied).toBe(
+    true,
+  )
+})

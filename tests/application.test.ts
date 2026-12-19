@@ -222,3 +222,28 @@ it('同一个操作入口向界面提供只读角色与选项，不泄漏可变�
   expect(view.close(friend)).toBeGreaterThanOrEqual(0)
   expect(app.progress()).toEqual(before)
 })
+
+it('拒绝不能恢复的选角，不改变当前档位与备份', () => {
+  const app = createApplication()
+  app.dispatch({ type: 'start', hero })
+  const before = app.backup()
+  for (const bad of [
+    { danger: 3 },
+    { challenge: 9 },
+    { approach: 9 },
+    { approach: -1 },
+    { mode: -1 },
+    { memory: 8 },
+    { free: 2 },
+    { f: -1 },
+    { opening: [4] },
+    { seed: '<bad>' },
+    { unknown: 1 },
+  ]) {
+    const result = app.dispatch({ type: 'start', slot: 2, hero: { ...hero, ...bad } })
+    expect(result.applied).toBe(false)
+    expect(result.reason).toBeTruthy()
+    expect(app.progress().slot).toBe(1)
+    expect(app.backup()).toEqual(before)
+  }
+})

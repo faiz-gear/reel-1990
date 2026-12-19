@@ -388,11 +388,9 @@ const condition = obj({
   therapy: text.optional(),
 })
 
-const life = obj({
-  version: z.literal(3),
+const castFields = {
   name: label,
   seed: label,
-  runid: label,
   o: range(8),
   f: binary,
   gift: range(9),
@@ -407,6 +405,19 @@ const life = obj({
   opening: z.array(range(3)).length(6),
   echo: memory.optional(),
   from: memory.optional(),
+}
+export const casting = obj({
+  ...castFields,
+  danger: castFields.danger.default(1),
+  free: castFields.free.default(0),
+  approach: range(2).default(1),
+  challenge: castFields.challenge.default(0),
+  opening: castFields.opening.optional(),
+})
+const life = obj({
+  version: z.literal(3),
+  ...castFields,
+  runid: label,
   a: age,
   m: range(11),
   born: year,
@@ -596,10 +607,15 @@ const backup = obj({
   meta: library,
 }).refine(({ slots, slot, meta }) => {
   if (slots.some(Boolean) && !slots[slot - 1]) return false
+  const live = new Set<string>()
   return slots.every((v) => {
     if (!v) return true
     const run = meta.runs.find((r) => r.id === v.g.runid)
-    if (!v.g.done) return !run
+    if (!v.g.done) {
+      if (run || live.has(v.g.runid)) return false
+      live.add(v.g.runid)
+      return true
+    }
     // Older films can have left the 32-reel library while their slot survives.
     return run ? JSON.stringify(run) === JSON.stringify(v.g.ending) : meta.runs.length === 32
   })

@@ -353,7 +353,16 @@ export default function engine(ctx: Context) {
       }
       if (i === 3) p.trade = 3
       if (i === 4 && d.echo) {
-        Object.assign(p, d.echo, { echo: true, role: '旧相识', at: 6 })
+        const { name, f, seed, trade, mainTrade } = d.echo
+        Object.assign(p, {
+          name,
+          f,
+          seed,
+          trade: trade ?? mainTrade ?? p.trade,
+          echo: true,
+          role: '旧相识',
+          at: 6,
+        })
       }
       if (i === 2 && d.from) {
         p.name = d.from.name

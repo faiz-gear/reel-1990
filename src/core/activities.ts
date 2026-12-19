@@ -13,16 +13,13 @@ export type ActivityOperation =
 
 export function createExploration(engine: Simulation) {
   let ref = 0
-  let observed = engine.g
   let selected: string | undefined
   function invalidate() {
-    observed = engine.g
     selected = undefined
     ref++
   }
   function scene() {
     if (!engine.g || engine.g.done) return null
-    if (observed !== engine.g) invalidate()
     const view = selected ?? engine.g.view
     const place = engine.place(view)
     return { ref, view, place, markers: markers(engine.g, place) }

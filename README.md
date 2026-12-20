@@ -1,6 +1,6 @@
 # 人生重映：1990 · 命运的变量
 
-版本 3.0.0。第一代主角于 1990 年出生在中国大陆。你可以在儿时的老屋里翻相册，选择专业、进厂或开店，也可以在退休后把人生交给已成年的孩子。
+版本 4.0.0。第一代主角于 1990 年出生在中国大陆。你可以在儿时的老屋里翻相册，选择专业、进厂或开店，也可以在退休后把人生交给已成年的孩子。
 
 ## 打开游戏
 
@@ -13,19 +13,21 @@ npm run build
 
 首次安装需要联网或已缓存的 npm 依赖。仓库已包含构建所需的 WebP 图片，无需安装 Blender 或使用图像生成服务。
 
-用电脑浏览器打开 `outputs/人生重映1990-v3.0.html`。推荐桌面版 Chrome，窗口至少 1280 × 720。PixiJS、插图、图标、片名字体、故事、角色动画和声音都在文件内。游玩不需要网络、账号或本地服务器。声音默认关闭，右上角可打开。无 WebGL 时会尝试 Canvas 2D。
+用电脑浏览器打开 `outputs/人生重映1990-v4.0.html`。推荐桌面版 Chrome，窗口至少 1280 × 720。PixiJS、插图、图标、片名字体、故事、角色动画和声音都在文件内。游玩不需要网络、账号或本地服务器。声音默认关闭，右上角可打开。无 WebGL 时会尝试 Canvas 2D。
 
 新玩家可在「开始人生 → 更改规则」选择寿命风险、随机方式和管理策略。选「岁月静好」可大幅降低早逝概率。「真实人生」采用标准风险，「命运无常」会提高风险。三档均可能遭遇意外和提前离世。
 
 选择「命运人生」，相同种子、时间与条件下的同一决定可以复现结果。「自由人生」会重新抽取选择成败和数值波动。世界设置另有「经典年代」和「平行人生」。前者的早期行情参考时代背景，后者在不同人生里改变经济环境。2027 年起为虚构推演。
 
-## 从 2.1 继续
+## 保存与恢复
 
-1. 在旧版「我的存档」中点「导出全部」，保留 JSON 原件。如果新版已经玩过，也先导出新版的备份。
-2. 打开新 HTML，进入「我的存档 → 导入备份」，选择旧版导出的 JSON。确认后将替换当前浏览器里的新版三卷存档与片库。
-3. 选择「继续放映」或打开目标存档。原有职业、技能、房产、负债、现金、持仓和已有岔路会保留。六类旧持仓按导入时的市值作为成本，收益从迁移时开始计算。旧债单独记录，新增债务按月计息。能够匹配人物的未读婚礼请柬会变成可回复的邀请。
+每次有效操作后，游戏把当前档位、岔路、片库和上次使用的档位一起写入浏览器的 IndexedDB。请等「已保存」再关闭页面。若显示「未保存」，仍可继续游玩。可按「重试」保存最新进度，或立即「导出全部」保留含未保存内容的整份 JSON。若本地资料读取失败，请先重试读取，避免导出不完整的档案。
 
-新版使用独立的本地存储，不会写入旧版存档。浏览器可能按文件位置隔离数据，移动文件、改名、清缓存或换设备前请导出。无痕模式或存储空间不足会影响自动保存。备份仅建议从自己信任的来源导入。
+1. 移动或改名 HTML、更换浏览器或设备、清理缓存前，在「我的存档」中选择「导出全部」，保存 JSON 原件。无痕模式或存储空间不足可能影响自动保存。
+2. 在新位置打开 4.0，选择「我的存档 → 导入备份」。确认前请核对三卷主角，原有进度需要保留时先单独导出。仅导入可信来源的备份。
+3. 确认后，档位、岔路、片库和上次使用的档位会一起替换。回到标题选择「继续放映」。取消、校验失败或写入中止时，原档不变。
+
+4.0 仅接受当前格式的整份备份。2.1 或 3.0 的存档仍由对应版本读取。请分别保留旧 HTML 和原有备份。新版不会清理旧版资料。
 
 ## 操作与选择
 
@@ -55,17 +57,20 @@ npm run build
 
 ## 开发与测试
 
-修改源码后，在仓库根目录重新运行 `npm run build`，再按需执行以下测试。
+用 `npm run dev` 启动支持热更新的 Vite 开发服务器。正式构建会在 `outputs/` 写入单个 HTML，不清理旧文件。3.0 的原始代码保留在提交 `89649cf`，在独立工作树中运行 `npm ci` 和 `npm run build` 即可重建旧版。两个版本的本地进度互相隔离，请保留各自的整份备份。
 
 ```sh
-npm test
+npm run check
+npm run build
 npm run browser
 npm run long
 ```
 
-浏览器测试使用 Playwright Core 和本地 Chrome，默认查找 macOS 上的 Google Chrome。其他位置请设置环境变量 `CHROME_PATH`。测试使用独立离线浏览器上下文，截图保存在 `qa/`。需要特定角色和余额的测试只在测试页面临时注入状态访问，构建成品不包含测试入口。
+`npm run check` 依次运行严格类型检查、ESLint、Prettier 和 `npm test`。Vitest 从 `createApplication()` 操作入口验证选择、跨月结算、职业、资产、家庭、故障恢复和 216 局短测。核心行和分支覆盖率各须达到 80%。`coverage/` 包含 HTML 和 JSON 报告，检查脚本逐个核对核心文件，包括测试中未加载的模块。单独核对剧情、职业和物品配置可运行 `npm run content`。
 
-存档迁移测试默认使用 `tests/v21.fixture.json`。如果有旧版 HTML，可将其放在 `outputs/人生重映1990.html`，或用 `PREVIOUS_HTML` 指定文件路径，测试将优先从旧版导出存档。
+`npm run browser` 使用 Playwright Core，默认查找 macOS 上的 Google Chrome。其他位置请设置环境变量 `CHROME_PATH`。脚本在独立的断网浏览器中直接打开本次生成的单文件，分别验证 WebGL 和 Canvas 2D、七项小游戏、键盘焦点、写入失败、重载和备份。桌面回归覆盖八种分辨率和两档字号。后期交易、传承和桌面排版使用游戏内的导入窗口载入准备好的 4.0 进度。截图、下载文件和日志保存在 `qa/`。
+
+每个 PR 执行快速检查、构建和离线验证。主分支、版本标签和手动工作流还执行一万局模拟。发布前本地可用 `npm run review` 依次执行这四步。参见 [4.0 验收记录与回退办法](docs/release-v4.md)。
 
 ### Codex 项目技能
 
@@ -73,26 +78,22 @@ npm run long
 
 用 [`$verify-reel-1990`](.agents/skills/verify-reel-1990/SKILL.md) 实测单文件游戏，或先执行 `npm run build`，再从仓库根目录运行 `.agents/skills/verify-reel-1990/scripts/verify.cjs saves`。它在独立的离线 Chrome 中验证开局、导出与恢复，证据留在 `qa/verify-reel-1990/`。`$maintain-verification-skill` 用于审查或更新功能地图，`$create-verification-skill` 用于新增验证流程。上游版本、许可证及更新方法见 [技能来源](.agents/UPSTREAM.md)。
 
-### 3.0 验证记录
-
-- `tests/long.cjs` 模拟了 10,000 条从出生到结局的标准风险人生。脚本主动求职、处理来信，部分角色会开店、投资或退休。共完成 2,397,853 次剧情决策，抽到 14 个职业、50 个转折和 51 种结局印记。全部年龄合计出现 485 个不同标题，50 岁及以后出现 315 个。标题数包含家庭称谓变体，同一标题下也可能有不同选择。
-- `tests/rules.cjs` 核对 296 个剧情节点，其中包括 55 个延迟后续与 30 个奇遇。另有独立转折、年代主线、童年和职业委托。64 个条件印记另加 10 个通用印记，可以组合。基础寿命抽样与完整游戏分开测试，后者还受病情、健康和职业影响。
-- `tests/boundaries.cjs` 覆盖 14 种疾病或事故的三种处理、12 个第二身份的全部 36 种委托选择、五代传承和买卖边界。`tests/first.cjs` 复核 54 岁角色的 600 万元、赴宴支出、200 万买入与 25% 卖出。
-- `npm run browser` 覆盖 WebGL、Canvas 2D、片尾重映、8 种桌面分辨率、两档字号、7 个小游戏、存档与跨代接班。自动测试不能衡量真人游玩节奏，未做移动端适配验证。
-
 ### 文件索引
 
 | 文件 | 内容 |
 | --- | --- |
-| build.js、modules.js | 资源内嵌、模块顺序和构建 |
-| src/engine.js、life.js、growth.js | 月结算、数值波动、选择与成长回顾、存档迁移 |
-| src/childhood.js、story.js、almanac.js、crossroads.js | 童年、年代主线、跨年事件和人生转折 |
-| src/ties.js、family.js、destiny.js | 来信与关系、子女接班、健康、第二身份与片尾 |
-| src/capital.js、exchange.js | 市场模型、定投、企业和交易界面 |
-| src/render.js、district.js、play.js、challenges.js、score.js | 2.5D 舞台、城市地图、场景互动、小游戏与音乐 |
-| src/ui.js、studio.js、panels.js、journal.js、end.js 和 CSS | 菜单、手记、家庭、档案与重映 |
-| art、materials、rig | 布景、25 套角色图集、物品、生成与切片脚本 |
-| tests | 自动测试与旧档测试样本 |
+| vite.config.mjs、assets.mjs | 单文件构建、资源和许可证内嵌 |
+| src/core/application.ts、session.ts | 统一操作入口、每局独立的模拟规则 |
+| src/core/saves.ts、backup.ts、src/indexedDB.ts | 三档与片库、备份校验、事务存储 |
+| src/content、src/core/content.ts、catalog.ts | 剧情、职业、物品和店铺配置及关联检查 |
+| src/core/engine.ts、life.ts、months.ts、growth.ts | 选择、月结算、数值波动与成长回顾 |
+| src/core/childhood.ts、story.ts、almanac.ts、crossroads.ts | 童年、年代主线、跨年事件和人生转折 |
+| src/core/ties.ts、family.ts、destiny.ts | 来信与关系、子女接班、健康、第二身份与片尾 |
+| src/core/capital.ts、accounts.ts、trade.ts、business.ts | 市场、定投、交易与企业 |
+| src/components、src/screens.ts、src/main.ts | Vue 界面、放映偏好和启动流程 |
+| src/stage.ts、render.ts、district.ts、play.ts、score.ts | 2.5D 舞台、城市地图、场景互动、小游戏与音乐 |
+| art、materials、rig | 布景、角色图集、物品、生成与切片脚本 |
+| tests | Vitest 规则回归、断网浏览器验证与串行模拟 |
 
 布景使用内置 image_gen 生成。新增医院、创作室、别墅、车间、礼堂、实验室、公园、银行、海岸在 `art/venues.png`，提示词见 `art/prompts.txt`。可运行 `npm run venues` 重新切分九格布景。角色和道具的 Blender 源文件在 `rig` 内。若重绘，先创建 `frames`，从项目根目录使用 Blender 分别执行 `rig/cast.py`（在 `--` 后传入 0 到 24 的全部编号）、`rig/props.py`、`rig/small.py`、`rig/goods.py`，再运行 `npm run atlas`。PixiJS、Lucide 和 Ma Shan Zheng 的许可见 `LICENSES.txt` 和 HTML 尾部。
 

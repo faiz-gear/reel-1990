@@ -9,11 +9,12 @@ const { pathToFileURL } = require('node:url')
 const { chromium } = require('playwright-core')
 
 const root = path.resolve(__dirname, '../../../..')
-const html = path.join(root, 'outputs/人生重映1990-v3.0.html')
+const html = path.join(root, 'outputs/人生重映1990-v4.0.html')
 const chrome =
   process.env.CHROME_PATH ||
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const hero = '验证小满'
+const canvas = process.argv[3] === '--canvas'
 
 async function verify(mode) {
   const base = path.join(root, 'qa', 'verify-reel-1990')
@@ -24,7 +25,7 @@ async function verify(mode) {
   const steps = []
   const errors = []
   const artifacts = []
-  let browser, page, failure
+  let browser, page, failure, storyChoice
   const button = (name) => page.getByRole('button', { name })
   const step = (action, result) => steps.push({ action, result })
   const artifact = (name) => path.join(evidence, name)
@@ -37,6 +38,11 @@ async function verify(mode) {
     await page.getByRole('heading', { name: '人生重映', exact: true }).waitFor()
     const entry = button(/^(开始人生|继续放映)/)
     await entry.click({ trial: true })
+    const renderer = await page.locator('#view').evaluate((surface) =>
+      surface.getContext('2d') ? 'Canvas 2D' : surface.getContext('webgl2') || surface.getContext('webgl') ? 'WebGL' : 'unknown',
+    )
+    assert.equal(renderer, canvas ? 'Canvas 2D' : 'WebGL')
+    step('Check active rendering context', renderer)
     assert.deepEqual(errors, [], 'Browser errors')
     step(
       'doctor',
@@ -62,6 +68,7 @@ async function verify(mode) {
     const title = await pending.locator('h2').innerText()
     const choice = pending.locator('button.option:enabled').first()
     const label = await choice.locator('b').innerText()
+    storyChoice = label
     await shot('story-before.png')
     await choice.click()
     await page.locator('.story.settled').getByText('已收进手记').waitFor()
@@ -108,7 +115,7 @@ async function verify(mode) {
     const backup = JSON.parse(
       await fs.readFile(artifact('backup.json'), 'utf8'),
     )
-    assert.equal(backup.version, 'reel-1990-v3')
+    assert.equal(backup.version, 'reel-1990-v4')
     assert.equal(backup.slot, 1)
     assert.equal(backup.slots.length, 3)
     assert.equal(backup.slots[0].g.name, hero)
@@ -116,7 +123,7 @@ async function verify(mode) {
     assert.deepEqual(backup.slots.slice(1), [null, null])
     step(
       'Export all saves and parse the downloaded JSON',
-      'The v3 backup has 验证小满 in slot 1 and two empty slots',
+      'The v4 backup has 验证小满 in slot 1 and two empty slots',
     )
 
     await archive.getByRole('button', { name: '回到标题' }).click()
@@ -128,6 +135,11 @@ async function verify(mode) {
       'Return to title, reload the file, and click 继续放映',
       'The game HUD again shows 验证小满',
     )
+    if (storyChoice) {
+      assert.equal(backup.slots[0].g.result.t, storyChoice)
+      assert.equal(await page.locator('.story.settled h2').innerText(), storyChoice)
+      step('Check the restored story result', storyChoice)
+    }
     await shot('save-resumed.png')
   }
 
@@ -144,7 +156,7 @@ async function verify(mode) {
     })
     browser = await chromium.launch({
       executablePath: chrome,
-      args: ['--enable-unsafe-swiftshader'],
+      args: canvas ? ['--disable-webgl'] : ['--enable-unsafe-swiftshader'],
     })
     const context = await browser.newContext({
       offline: true,
@@ -226,9 +238,9 @@ async function verify(mode) {
 const mode = process.argv[2] ?? 'saves'
 if (
   !['doctor', 'story', 'city', 'saves', 'all'].includes(mode) ||
-  process.argv.length > 3
+  process.argv.length > (canvas ? 4 : 3)
 ) {
-  console.error('Usage: verify.cjs [doctor|story|city|saves|all]')
+  console.error('Usage: verify.cjs [doctor|story|city|saves|all] [--canvas]')
   process.exitCode = 2
 } else {
   verify(mode).catch((error) => {

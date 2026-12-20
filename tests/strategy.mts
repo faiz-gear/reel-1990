@@ -50,7 +50,11 @@ export function fixedSession(now: () => number, library?: Snapshot<Library>) {
 
 export function sweep(
   count: number,
-  hooks: { failure?: (trace: Trace) => void; progress?: (finished: number) => void } = {},
+  hooks: {
+    failure?: (trace: Trace) => void
+    progress?: (finished: number) => void
+    afterStep?: (index: number, app: Application, command: Operation, result: Step) => void
+  } = {},
 ) {
   assert(Number.isSafeInteger(count) && count > 0)
   const titles = new Set<string>(),
@@ -90,12 +94,14 @@ export function sweep(
     const commands: Operation[] = []
     function act(op: Operation, mayDecline = false): Step['progress'] {
       commands.push(op)
-      const { applied, reason, progress } = step(app, op)
+      const result = step(app, op)
+      const { applied, reason, progress } = result
       if (!applied) {
         assert(mayDecline, reason ?? op.type)
         const label = op.type + ' ' + reason
         rejected[label] = (rejected[label] ?? 0) + 1
       } else accepted[op.type] = (accepted[op.type] ?? 0) + 1
+      hooks.afterStep?.(i, app, op, result)
       return progress
     }
     try {

@@ -666,10 +666,20 @@ it('35 岁从配置扩充行业、便携收音机与店铺，购买入职后整�
   expect(app.dispatch({ type: 'job', index: 14 }).applied).toBe(true)
   expect(app.dispatch({ type: 'store', index: 9 }).applied).toBe(true)
   const json = JSON.stringify(app.backup())
-  const restored = createApplication({ catalog: custom })
+  // 导出和导入之间新增条目移至开头，引用仍应指向原物件、行业和店铺。
+  const reordered = {
+    ...custom,
+    jobs: custom.jobs.toReversed(),
+    items: custom.items.toReversed(),
+    stores: custom.stores.toReversed(),
+  }
+  const restored = createApplication({ catalog: reordered })
   const preview = restored.dispatch({ type: 'previewImport', json })
   expect(preview.applied).toBe(true)
   expect(restored.dispatch({ type: 'import', token: preview.preview!.token }).applied).toBe(true)
+  expect(restored.view.items[8].name).toBe('便携收音机')
+  expect(restored.career()!.offers[14].name).toBe('钟表制作')
+  expect(restored.view.stores[9][0]).toBe('修表店')
   const cold = createApplication({
     catalog: custom,
     storage: {
@@ -698,4 +708,24 @@ it('投资与扩张预览按当前现金、年份和阶段给出实际报价与�
   expect(
     app.dispatch({ type: 'holding', index: 0, name: '早点摊 · 分店1', action: 'expand' }).reason,
   ).toBe(offer.expand)
+})
+
+it('预览买入后先购置电脑，确认时余额不足的旧订单不会再扣款，重新报价与实际结算一致', () => {
+  const app = createApplication({ initial: { g: life({ a: 35, cash: 100000 }) } })
+  const order = { type: 'trade', index: 0, buy: true, amount: 100000, confirmed: true } as const
+  expect(app.quote(order)).toMatchObject({ reason: null, cash: 0, confirm: true })
+  expect(app.dispatch({ type: 'item', index: 2 }).applied).toBe(true)
+  const before = app.backup()
+  const stale = app.dispatch(order)
+  expect(stale.applied).toBe(false)
+  expect(stale.reason).toContain('96,100')
+  expect(app.backup()).toEqual(before)
+
+  const available = { ...order, amount: 96100 }
+  const price = app.quote(available)
+  expect(price).toMatchObject({ reason: null, cash: 0, value: 96100, cost: 96100 })
+  const trade = app.dispatch(available)
+  expect(trade.applied).toBe(true)
+  const g = trade.progress.g!
+  expect(price).toMatchObject({ cash: g.cash, value: g.port[0], cost: g.basis[0] })
 })

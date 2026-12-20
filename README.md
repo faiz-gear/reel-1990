@@ -57,7 +57,7 @@ npm run build
 
 ## 开发与测试
 
-[架构升级目标](docs/architecture.md) 记录模块职责与验收条件。[领域术语表](GLOSSARY.md) 解释一生、档位、岔路和人生片库等概念。
+[4.0 架构](docs/architecture.md) 记录模块职责和操作流程。[评审问题](CODING_STANDARDS.md) 涵盖过期操作、报价、内容扩展和进度恢复。[领域术语表](GLOSSARY.md) 解释一生、档位、岔路和人生片库等概念。
 
 用 `npm run dev` 启动支持热更新的 Vite 开发服务器。正式构建会在 `outputs/` 写入单个 HTML，不清理旧文件。3.0 的原始代码保留在提交 `89649cf`，在独立工作树中运行 `npm ci` 和 `npm run build` 即可重建旧版。两个版本的本地进度互相隔离，请保留各自的整份备份。
 
@@ -68,11 +68,22 @@ npm run browser
 npm run long
 ```
 
-`npm run check` 依次运行严格类型检查、ESLint、Prettier 和 `npm test`。Vitest 从 `createApplication()` 操作入口验证选择、跨月结算、职业、资产、家庭、故障恢复和 216 局短测。核心行和分支覆盖率各须达到 80%。`coverage/` 包含 HTML 和 JSON 报告，检查脚本逐个核对核心文件，包括测试中未加载的模块。单独核对剧情、职业和物品配置可运行 `npm run content`。
+`npm run check` 依次运行严格类型检查、ESLint、Prettier 和 `npm test`。Vitest 从 `createApplication()` 操作入口验证选择、跨月结算、职业、资产、家庭、故障恢复和 216 局短测。短测从四段人生的待选剧情导出整份备份，恢复后额外查询界面数据，逐步对照连续游玩的操作结果和片尾备份。核心行和分支覆盖率各须达到 80%。`coverage/` 包含 HTML 和 JSON 报告，检查脚本逐个核对核心文件，包括测试中未加载的模块。单独核对剧情、职业和物品配置可运行 `npm run content`。
 
 `npm run browser` 使用 Playwright Core，默认查找 macOS 上的 Google Chrome。其他位置请设置环境变量 `CHROME_PATH`。脚本在独立的断网浏览器中直接打开本次生成的单文件，分别验证 WebGL 和 Canvas 2D、七项小游戏、键盘焦点、写入失败、重载和备份。桌面回归覆盖八种分辨率和两档字号。后期交易、传承和桌面排版使用游戏内的导入窗口载入准备好的 4.0 进度。截图、下载文件和日志保存在 `qa/`。
 
-每个 PR 执行快速检查、构建和离线验证。主分支、版本标签和手动工作流还执行一万局模拟。发布前本地可用 `npm run review` 依次执行这四步。参见 [4.0 验收记录与回退办法](docs/release-v4.md)。
+本地用 `npm run browser` 依次执行下列各组，也可在构建后单独执行其中一组。
+
+| 命令 | 范围 |
+| --- | --- |
+| `npm run browser:basic` | WebGL 和 Canvas 2D 开局、剧情、城市、备份续玩，设置、键盘、输入法与焦点 |
+| `npm run browser:saves` | IndexedDB 读写故障、重试、跨档恢复、生活计划和月结 |
+| `npm run browser:play` | 场景互动、七项小游戏、职业与交易、家庭传承 |
+| `npm run browser:desktop` | 八种分辨率、两档字号、面板溢出和查看前后备份对照 |
+
+每个 PR 执行快速检查，只构建一次。四组离线回归在 CI 并行运行，各自核对 `offline-game` 的 SHA-256。某组失败时其余组继续执行，日志、截图及备份按组保存在 `offline-evidence-*`。主分支、版本标签和手动工作流还执行一万局模拟。最后由 `verify` 汇总结果。
+
+开发中可用 `npm run verify -- check` 或 `npm run verify -- browser:basic` 保存独立的[验证记录](docs/agents/verification.md)。发布前本地清除 `COUNT` 覆盖值，运行 `npm run review` 完整执行检查、构建、浏览器回归和一万局模拟。参见 [4.0 验收记录与回退办法](docs/release-v4.md)。
 
 ### Codex 项目技能
 

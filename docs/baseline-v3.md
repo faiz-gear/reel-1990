@@ -16,15 +16,15 @@
 
 | 场景 | 观察结果 | 原始用例 |
 | --- | --- | --- |
-| 剧情 | 核对 296 个剧情节点、55 条延迟后续与 30 个奇遇。 | [规则](../tests/rules.cjs) |
-| 赴宴与投资 | 600 万元现金，赴宴支出 680 元，买入 200 万元再卖出 25%，剩余现金 4,499,320 元，持仓成本 1,500,000 元。 | [投资](../tests/first.cjs) |
-| 传承 | 第二代在 2050 年 5 月以 32 岁接班，现金 5,468,000 元。刷新后仍在第二档，第一档保留上一代结局。 | [传承](../tests/lineage.cjs) |
-| 备份 | 使用仓库内的 2.1 样本迁移，导出并重新导入当前备份，拒绝含负数持仓的损坏备份且原档不变。 | [导入与导出](../tests/migrate.cjs) |
-| 界面 | WebGL、Canvas 2D、片尾重映与七个小游戏通过。八种分辨率、两档字号下，被检查的元素未报告水平溢出。 | [回退](../tests/full.cjs)、[布局](../tests/inspect.cjs)、[键盘](../tests/keys.cjs) |
+| 剧情 | 核对 296 个剧情节点、55 条延迟后续与 30 个奇遇。 | [规则](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/rules.cjs) |
+| 赴宴与投资 | 600 万元现金，赴宴支出 680 元，买入 200 万元再卖出 25%，剩余现金 4,499,320 元，持仓成本 1,500,000 元。 | [投资](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/first.cjs) |
+| 传承 | 第二代在 2050 年 5 月以 32 岁接班，现金 5,468,000 元。刷新后仍在第二档，第一档保留上一代结局。 | [传承](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/lineage.cjs) |
+| 备份 | 使用仓库内的 2.1 样本迁移，导出并重新导入当前备份，拒绝含负数持仓的损坏备份且原档不变。 | [导入与导出](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/migrate.cjs) |
+| 界面 | WebGL、Canvas 2D、片尾重映与七个小游戏通过。八种分辨率、两档字号下，被检查的元素未报告水平溢出。 | [回退](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/full.cjs)、[布局](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/inspect.cjs)、[键盘](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/keys.cjs) |
 
 ## 一万局模拟
 
-执行 `npm run long`，按[原始模拟策略](../tests/long.cjs)从 `universe.0` 到 `universe.9999` 依次游玩。各局共享人生片库，脚本主动做决定、求职、理财并处理来信。复测时保持种子顺序、片库起点和操作策略一致。
+执行 `npm run long`，按[原始模拟策略](https://github.com/faiz-gear/reel-1990/blob/89649cf85aeb82521d72d908067f2a55e0c9eb61/tests/long.cjs)从 `universe.0` 到 `universe.9999` 依次游玩。各局共享人生片库，脚本主动做决定、求职、理财并处理来信。复测时保持种子顺序、片库起点和操作策略一致。
 
 | 指标 | 3.0 实测值 |
 | --- | --- |

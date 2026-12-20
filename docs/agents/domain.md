@@ -1,6 +1,5 @@
 # Domain docs
 
-This repo has a single domain context: the life simulation and its player-facing presentation.
+The life simulation and its player-facing presentation share one vocabulary. Use the [glossary](../../GLOSSARY.md) in specs, issues, and tests.
 
-- Read the root `GLOSSARY.md` and relevant entries in `docs/adr/` if present. Where a term is defined, use it consistently in specs, issues, and tests.
-- Create glossary entries and ADRs only when the team settles an important term or decision. Skip missing docs silently. Flag any proposal that contradicts an existing ADR.
+Read the [architecture](../architecture.md) and the relevant [decisions](../adr/) before changing a boundary. Flag conflicts with an existing decision. Add a glossary entry or decision record when the team settles a significant term or choice. For review, see [CODING_STANDARDS.md](../../CODING_STANDARDS.md).

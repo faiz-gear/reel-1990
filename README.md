@@ -57,6 +57,8 @@ npm run build
 
 ## 开发与测试
 
+[架构升级目标](docs/architecture.md) 记录模块职责与验收条件。[领域术语表](GLOSSARY.md) 解释一生、档位、岔路和人生片库等概念。
+
 用 `npm run dev` 启动支持热更新的 Vite 开发服务器。正式构建会在 `outputs/` 写入单个 HTML，不清理旧文件。3.0 的原始代码保留在提交 `89649cf`，在独立工作树中运行 `npm ci` 和 `npm run build` 即可重建旧版。两个版本的本地进度互相隔离，请保留各自的整份备份。
 
 ```sh

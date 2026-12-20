@@ -1,3 +1,4 @@
+import { qaPath } from './paths.mts'
 import { launchOffline, html, downloadBackup } from './offline.mts'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -13,8 +14,8 @@ const sizes = [
   [2560, 1080],
   [3840, 2160],
 ]
-await mkdir('qa/desktop', { recursive: true })
-const dir = await mkdtemp('qa/desktop/run-')
+await mkdir(qaPath('desktop'), { recursive: true })
+const dir = await mkdtemp(qaPath('desktop/run-'))
 console.log(dir)
 const { browser, errors, newPage } = await launchOffline()
 const p = await newPage()

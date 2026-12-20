@@ -17,7 +17,7 @@ const hero = '验证小满'
 const canvas = process.argv[3] === '--canvas'
 
 async function verify(mode) {
-  const base = path.join(root, 'qa', 'verify-reel-1990')
+  const base = path.resolve(root, process.env.REEL_QA_DIR || 'qa', 'verify-reel-1990')
   await fs.mkdir(base, { recursive: true })
   const evidence = await fs.mkdtemp(path.join(base, `${mode}-`))
   console.log(`Evidence: ${evidence}`)

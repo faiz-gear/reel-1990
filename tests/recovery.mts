@@ -1,10 +1,11 @@
+import { qaPath } from './paths.mts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { launchOffline, html, downloadBackup } from './offline.mts'
 import assert from 'node:assert/strict'
 import type { Page, BrowserContext } from 'playwright-core'
 import { createApplication } from '../src/core/application.ts'
 
-const dir = 'qa/recovery/'
+const dir = qaPath('recovery/')
 await mkdir(dir, { recursive: true })
 const { browser, errors, newContext, newPage } = await launchOffline()
 const steps: string[] = []

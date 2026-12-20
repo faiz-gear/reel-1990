@@ -1,4 +1,4 @@
-import { gamePath } from './delivery.mts'
+import { gamePath, chromePath } from './paths.mts'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -11,8 +11,7 @@ const desktop = { width: 1280, height: 720 }
 
 export async function launchOffline(backend = 'WebGL') {
   const browser = await chromium.launch({
-    executablePath:
-      process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    executablePath: chromePath,
     args: [backend === 'WebGL' ? '--enable-unsafe-swiftshader' : '--disable-webgl'],
   })
   const errors: string[] = []

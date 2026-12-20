@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-
-export const gamePath = 'outputs/人生重映1990-v4.0.html'
+import { gamePath } from './paths.mts'
 
 export function assertDelivery(code: string) {
   if (

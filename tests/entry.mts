@@ -1,10 +1,11 @@
+import { qaPath } from './paths.mts'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { launchOffline, html, exportProgress } from './offline.mts'
 import { assertDelivery } from './delivery.mts'
 import assert from 'node:assert/strict'
 import { createApplication } from '../src/core/application.ts'
 
-const dir = 'qa/entry'
+const dir = qaPath('entry')
 await mkdir(dir, { recursive: true })
 const { browser, errors, newPage } = await launchOffline()
 const p = await newPage()

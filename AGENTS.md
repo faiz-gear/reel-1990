@@ -16,4 +16,4 @@ Single context. See [domain docs](docs/agents/domain.md).
 
 ### Verification
 
-Use [$verify-reel-1990](.agents/skills/verify-reel-1990/SKILL.md) for live evidence from the offline game. Use `$maintain-verification-skill` when asked to audit or update its feature map. Existing npm regression commands are documented in [README.md](README.md#开发与测试).
+Use [$verify-reel-1990](.agents/skills/verify-reel-1990/SKILL.md) for live evidence from the offline game. Use `$maintain-verification-skill` when asked to audit or update its feature map. See [verification](docs/agents/verification.md) for recording and reusing local evidence and [README.md](README.md#开发与测试) for regression commands.

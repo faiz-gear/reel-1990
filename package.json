@@ -11,6 +11,7 @@
     "browser:play": "node tests/activities.mts && node tests/enterprise.mts",
     "browser:desktop": "node tests/desktop.mts",
     "long": "node tests/long.mts",
+    "verify": "node tests/evidence.mts",
     "review": "npm run check && npm run build && npm run browser && npm run long",
     "venues": "node rig/split.cjs",
     "atlas": "node atlas.js",

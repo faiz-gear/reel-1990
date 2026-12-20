@@ -1,10 +1,11 @@
+import { qaPath } from './paths.mts'
 import { handover } from './household.mts'
 import { createApplication } from '../src/core/application.ts'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { launchOffline, html, exportBackup } from './offline.mts'
 import assert from 'node:assert/strict'
-await mkdir('qa/enterprise', { recursive: true })
-const dir = await mkdtemp('qa/enterprise/run-')
+await mkdir(qaPath('enterprise'), { recursive: true })
+const dir = await mkdtemp(qaPath('enterprise/run-'))
 console.log(dir)
 const { browser, errors, newPage } = await launchOffline()
 const p = await newPage({ timeout: 4000 })

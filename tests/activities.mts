@@ -1,11 +1,12 @@
+import { qaPath } from './paths.mts'
 import { releaseThenPress, remember, change, pairs, wire, steam, transfer } from './solve.mts'
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { launchOffline, html, exportProgress } from './offline.mts'
 import type { Page } from 'playwright-core'
 
-await mkdir('qa/activities', { recursive: true })
-const root = await mkdtemp('qa/activities/run-')
+await mkdir(qaPath('activities'), { recursive: true })
+const root = await mkdtemp(qaPath('activities/run-'))
 console.log('Activities evidence', root)
 for (const backend of ['WebGL', 'Canvas 2D']) {
   const { browser, errors, newPage } = await launchOffline(backend)

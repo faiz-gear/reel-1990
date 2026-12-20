@@ -1,8 +1,9 @@
+import { qaPath } from './paths.mts'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { sweep } from './strategy.mts'
 
-mkdirSync('qa/long', { recursive: true })
-const dir = mkdtempSync('qa/long/run-')
+mkdirSync(qaPath('long'), { recursive: true })
+const dir = mkdtempSync(qaPath('long/run-'))
 console.log('Evidence', dir)
 function save(name: string, data: unknown) {
   writeFileSync(dir + '/' + name + '.json', JSON.stringify(data, null, 2) + '\n')

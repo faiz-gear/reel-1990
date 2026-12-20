@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { launchOffline, html, exportProgress } from './offline.mts'
+import { assertDelivery } from './delivery.mts'
 import assert from 'node:assert/strict'
 import { createApplication } from '../src/core/application.ts'
 
@@ -12,9 +13,7 @@ const key = (name: string) => p.keyboard.press(name)
 const exportGame = (name: string) => exportProgress(p, dir, name)
 
 try {
-  const code = await readFile(new URL(html), 'utf8')
-  assert.doesNotMatch(code, /window\.lab|import\.meta\.hot|<script[^>]+\bsrc=/)
-  assert.match(code, /pixi\.js 8\./)
+  assertDelivery(await readFile(new URL(html), 'utf8'))
   await p.goto(html)
   for (let i = 0; i < 3; i++) {
     await button('放映设置').click()

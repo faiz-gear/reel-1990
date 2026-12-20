@@ -37,6 +37,7 @@ type Gameplay =
   | { type: 'choose'; ref: string; index: number; field?: number }
 
 export function createApplication(options: Options = {}) {
+  const now = options.now ?? Date.now
   const engine = simulation({
     catalog: options.catalog,
     content: options.content,
@@ -45,13 +46,13 @@ export function createApplication(options: Options = {}) {
     slot: 1,
     meta: { xp: 0, runs: [], seen: [], forks: [], unlock: [] },
     ...(structuredClone(options.initial) as Partial<Progress>),
-    now: options.now ?? Date.now,
+    now,
     random: options.random ?? Math.random,
   })
 
   const exploration = createExploration(engine)
   const { casting, parseBackup } = schemasFor(engine)
-  const saves = createSaves(engine, options, exploration.invalidate, parseBackup)
+  const saves = createSaves(engine, { ...options, now }, exploration.invalidate, parseBackup)
 
   let cached: Snapshot<Progress> | undefined
   let lastLife = engine.g

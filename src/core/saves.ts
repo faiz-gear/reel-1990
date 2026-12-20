@@ -46,7 +46,7 @@ export function freeze<T>(value: T): Snapshot<T> {
 
 export function createSaves(
   engine: Progress,
-  { storage, onStatus, now = Date.now }: SaveOptions,
+  { storage, onStatus, now }: SaveOptions & { now: () => number },
   onChangeLife: () => void,
   parseBackup: (source: unknown) => Backup,
 ) {

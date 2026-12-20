@@ -5,7 +5,11 @@
   "scripts": {
     "build": "node src/core/content.ts && vite build && node tests/delivery.mts",
     "test": "vitest run --coverage && node tests/coverage.mts",
-    "browser": "node .agents/skills/verify-reel-1990/scripts/verify.cjs all && node .agents/skills/verify-reel-1990/scripts/verify.cjs all --canvas && node tests/entry.mts && node tests/recovery.mts && node tests/months.mts && node tests/activities.mts && node tests/enterprise.mts && node tests/desktop.mts",
+    "browser": "npm run browser:basic && npm run browser:saves && npm run browser:play && npm run browser:desktop",
+    "browser:basic": "node .agents/skills/verify-reel-1990/scripts/verify.cjs all && node .agents/skills/verify-reel-1990/scripts/verify.cjs all --canvas && node tests/entry.mts",
+    "browser:saves": "node tests/recovery.mts && node tests/months.mts",
+    "browser:play": "node tests/activities.mts && node tests/enterprise.mts",
+    "browser:desktop": "node tests/desktop.mts",
     "long": "node tests/long.mts",
     "review": "npm run check && npm run build && npm run browser && npm run long",
     "venues": "node rig/split.cjs",

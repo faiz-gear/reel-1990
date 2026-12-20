@@ -9,8 +9,89 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  verify:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha256: ${{ steps.game.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: 严格类型、静态检查、内容回归和覆盖率
+        run: |
+          mkdir -p qa
+          npm run check 2>&1 | tee qa/check.log
+      - name: 构建本次单文件
+        id: game
+        run: |
+          npm run build 2>&1 | tee qa/build.log
+          sha256sum outputs/人生重映1990-v4.0.html | tee qa/build.sha256
+          echo "sha256=$(cut -d' ' -f1 qa/build.sha256)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: offline-game
+          path: outputs/人生重映1990-v4.0.html
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: offline-evidence-build
+          path: |
+            coverage/
+            qa/
+
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [basic, saves, play, desktop]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/download-artifact@v7
+        with:
+          name: offline-game
+          path: outputs
+      - name: 核对构建产物
+        env:
+          GAME_SHA: ${{ needs.build.outputs.sha256 }}
+        run: |
+          mkdir -p qa
+          echo "$GAME_SHA  outputs/人生重映1990-v4.0.html" | tee qa/game.sha256 | sha256sum --check
+      - run: npm ci
+      - name: 安装简体中文字形
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          fc-match 'Noto Sans CJK SC'
+      - name: 断网验证
+        run: |
+          export CHROME_PATH="$(command -v google-chrome)"
+          npm run browser:${{ matrix.group }} 2>&1 | tee qa/${{ matrix.group }}.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: offline-evidence-${{ matrix.group }}
+          path: qa/
+
+  long:
+    needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -20,39 +101,29 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - name: 严格类型、静态检查、内容回归和覆盖率
-        shell: bash
+      - name: 一万局串行模拟
         run: |
           mkdir -p qa
-          npm run check 2>&1 | tee qa/check.log
-      - name: 构建本次单文件
-        shell: bash
-        run: |
-          npm run build 2>&1 | tee qa/build.log
-          sha256sum outputs/人生重映1990-v4.0.html | tee qa/build.sha256
-      - name: 安装简体中文字形
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y fonts-noto-cjk
-          fc-match 'Noto Sans CJK SC'
-      - name: 断网验证 WebGL、Canvas 2D 和剧情复现
-        shell: bash
-        run: |
-          export CHROME_PATH="$(command -v google-chrome)"
-          npm run browser 2>&1 | tee qa/browser.log
-      - name: 一万局串行模拟
-        if: github.event_name != 'pull_request'
-        shell: bash
-        run: npm run long 2>&1 | tee qa/long.log
+          npm run long 2>&1 | tee qa/long.log
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: offline-evidence
-          path: |
-            coverage/
-            qa/
-      - uses: actions/upload-artifact@v6
-        with:
-          name: offline-game
-          path: outputs/人生重映1990-v4.0.html
-          if-no-files-found: error
+          name: offline-evidence-long
+          path: qa/
+
+  verify:
+    needs: [build, browser, long]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: 汇总所有必需检查
+        env:
+          BUILD: ${{ needs.build.result }}
+          BROWSER: ${{ needs.browser.result }}
+          LONG: ${{ needs.long.result }}
+          EXPECT_LONG: ${{ github.event_name == 'pull_request' && 'skipped' || 'success' }}
+        run: |
+          echo "build=$BUILD browser=$BROWSER long=$LONG" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$BUILD" = success
+          test "$BROWSER" = success
+          test "$LONG" = "$EXPECT_LONG"

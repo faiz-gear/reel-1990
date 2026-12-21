@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { version } from '../../package.json'
 import Icon from './Icon.vue'
 import Tools, { type Tools as Toolbar } from './Tools.vue'
 defineProps<{ tools: Toolbar; runs: number; resume?: string }>()
@@ -7,7 +8,9 @@ defineEmits<{ start: []; resume: []; library: [] }>()
 <template>
   <div class="shade"></div>
   <div class="menuhead">
-    <div class="mark"><Icon name="projector" :size="26" />时光放映厅 <i></i> 命运的变量　4.0</div>
+    <div class="mark">
+      <Icon name="projector" :size="26" />时光放映厅 <i></i> 命运的变量　{{ version }}
+    </div>
     <Tools :tools="tools" />
   </div>
   <div class="front">

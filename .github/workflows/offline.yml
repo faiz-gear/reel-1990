@@ -19,12 +19,19 @@ jobs:
     timeout-minutes: 15
     outputs:
       sha256: ${{ steps.game.outputs.sha256 }}
+      game_path: ${{ steps.game.outputs.game_path }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 26
           cache: npm
+      - name: 核对发布标签与包版本
+        if: github.ref_type == 'tag'
+        run: |
+          expected="v$(node -p "require('./package.json').version")"
+          echo "tag=$GITHUB_REF_NAME expected=$expected"
+          test "$GITHUB_REF_NAME" = "$expected"
       - run: npm ci
       - name: 严格类型、静态检查、内容回归和覆盖率
         run: |
@@ -34,12 +41,14 @@ jobs:
         id: game
         run: |
           npm run build 2>&1 | tee qa/build.log
-          sha256sum outputs/人生重映1990-v4.0.html | tee qa/build.sha256
+          game_path="$(node -p "require('./release.mts').gamePath")"
+          echo "game_path=$game_path" >> "$GITHUB_OUTPUT"
+          sha256sum "$game_path" | tee qa/build.sha256
           echo "sha256=$(cut -d' ' -f1 qa/build.sha256)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
         with:
           name: offline-game
-          path: outputs/人生重映1990-v4.0.html
+          path: ${{ steps.game.outputs.game_path }}
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
         if: always()
@@ -70,9 +79,10 @@ jobs:
       - name: 核对构建产物
         env:
           GAME_SHA: ${{ needs.build.outputs.sha256 }}
+          GAME_PATH: ${{ needs.build.outputs.game_path }}
         run: |
           mkdir -p qa
-          echo "$GAME_SHA  outputs/人生重映1990-v4.0.html" | tee qa/game.sha256 | sha256sum --check
+          echo "$GAME_SHA  $GAME_PATH" | tee qa/game.sha256 | sha256sum --check
       - run: npm ci
       - name: 安装简体中文字形
         run: |
@@ -127,3 +137,40 @@ jobs:
           test "$BUILD" = success
           test "$BROWSER" = success
           test "$LONG" = "$EXPECT_LONG"
+
+  deploy:
+    needs: [build, verify]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: vercel-production
+    permissions:
+      contents: write
+    environment:
+      name: production
+      url: https://reel-1990.vercel.app
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: 将发布分支快进到已验证的提交
+        run: git push origin HEAD:refs/heads/vercel-production
+      - name: 触发 Vercel 生产构建
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: curl --fail --silent --show-error --max-time 30 -X POST "$DEPLOY_HOOK" -o /dev/null
+      - name: 核对线上首页与离线成品
+        env:
+          GAME_SHA: ${{ needs.build.outputs.sha256 }}
+          SITE: https://reel-1990.vercel.app
+        run: |
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 30 --compressed "$SITE/?release=$GITHUB_SHA" -o index.html &&
+               echo "$GAME_SHA  index.html" | sha256sum --check; then
+              echo "[$GITHUB_REF_NAME]($SITE) · SHA-256 \`$GAME_SHA\`" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::线上首页未匹配本次验证的 HTML"
+          exit 1

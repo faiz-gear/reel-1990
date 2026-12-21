@@ -9,7 +9,7 @@ const { pathToFileURL } = require('node:url')
 const { chromium } = require('playwright-core')
 
 const root = path.resolve(__dirname, '../../../..')
-const html = path.join(root, 'outputs/人生重映1990-v4.0.html')
+const html = path.join(root, require(path.join(root, 'release.mts')).gamePath)
 const chrome =
   process.env.CHROME_PATH ||
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'

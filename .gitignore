@@ -18,6 +18,8 @@ __pycache__/
 
 # Generated game and intermediate render frames
 /outputs/
+/dist/
+/.vercel/
 /frames/
 
 # Test reports and screenshots

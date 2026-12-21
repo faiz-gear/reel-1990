@@ -2,9 +2,10 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import assets from './assets.mjs'
+import { gameFile } from './release.mts'
 
 export default defineConfig({
-  plugins: [vue(), assets, viteSingleFile({ outputFileName: '人生重映1990-v4.0.html' })],
+  plugins: [vue(), assets, viteSingleFile({ outputFileName: gameFile })],
   build: { outDir: 'outputs', emptyOutDir: false, modulePreload: false },
   test: {
     include: ['tests/**/*.test.ts'],

@@ -99,7 +99,7 @@ git push origin "$tag"
 
 只有推送与包版本一致的 `v*` 标签会发布。GitHub Actions 等四组浏览器回归和一万局模拟全部通过，再将 `vercel-production` 分支快进到标签提交。新版本须包含上一次发布的提交。PR、普通分支推送和手动验证不会更新生产分支。
 
-Vercel 项目 `reel-1990` 关联本仓库，生产分支为 `vercel-production`。该分支的 Deploy Hook 保存在 GitHub Actions 密钥 `VERCEL_DEPLOY_HOOK` 中。Vercel 按 [vercel.json](vercel.json) 构建，只有本次 HTML 进入 `dist/index.html`。工作流会下载正式首页，核对它与 `offline-game` 的 SHA-256。部署失败时可在 Actions 中重跑失败的任务。
+Vercel 项目 `reel-1990` 监听本仓库的 `vercel-production` 分支。分支更新会自动触发构建，只有重试同一提交时才使用 GitHub Actions 密钥 `VERCEL_DEPLOY_HOOK` 中的生产分支 Deploy Hook。Vercel 按 [vercel.json](vercel.json) 构建，只有本次 HTML 进入 `dist/index.html`。工作流会下载正式首页，核对它与 `offline-game` 的 SHA-256。部署失败时可在 Actions 中重跑失败的任务。
 
 ### Codex 项目技能
 

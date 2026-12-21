@@ -154,8 +154,15 @@ jobs:
         with:
           fetch-depth: 0
       - name: 将发布分支快进到已验证的提交
-        run: git push origin HEAD:refs/heads/vercel-production
-      - name: 触发 Vercel 生产构建
+        id: publish
+        run: |
+          if [[ "$(git rev-parse origin/vercel-production)" == "$(git rev-parse HEAD)" ]]; then
+            echo "retry=true" >> "$GITHUB_OUTPUT"
+          else
+            git push origin HEAD:refs/heads/vercel-production
+          fi
+      - name: 发布分支已在当前提交时重新触发构建
+        if: steps.publish.outputs.retry == 'true'
         env:
           DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: curl --fail --silent --show-error --max-time 30 -X POST "$DEPLOY_HOOK" -o /dev/null
